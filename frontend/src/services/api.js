@@ -60,6 +60,7 @@ export async function apiRequest(
       headers: requestHeaders,
       body: body !== undefined ? JSON.stringify(body) : undefined,
       signal: controller.signal,
+      cache: 'no-store',
     });
 
     const contentType = response.headers.get('content-type') || '';

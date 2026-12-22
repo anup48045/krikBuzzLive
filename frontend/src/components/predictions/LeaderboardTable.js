@@ -36,7 +36,7 @@ export default function LeaderboardTable({ matchId, refreshTrigger = 0 }) {
   return (
     <section
       aria-labelledby="leaderboard-heading"
-      className="rounded-2xl border border-slate-800 bg-[#111827] p-4 sm:p-5"
+      className="flex h-full flex-col rounded-2xl border border-slate-800 bg-[#111827] p-4 sm:p-5"
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
@@ -101,7 +101,7 @@ export default function LeaderboardTable({ matchId, refreshTrigger = 0 }) {
       )}
 
       {entries.length > 0 && (
-        <div className="mt-4 overflow-x-auto">
+        <div className="feed-scrollbar mt-4 min-h-0 flex-1 overflow-auto">
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-slate-800 text-xs uppercase tracking-wider text-slate-400">

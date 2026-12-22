@@ -49,17 +49,26 @@ class DemoSimulator {
   async transitionIfNeeded(match) {
     const legalBalls = match.currentScore?.legalBalls ?? 0;
     const wickets = match.currentScore?.wickets ?? 0;
+    const runs = match.currentScore?.runs ?? 0;
+    const targetReached =
+      (match.currentInnings || 1) === 2 &&
+      typeof match.target === 'number' &&
+      runs >= match.target;
     const inningsOver =
-      legalBalls >= MAX_OVERS_PER_INNINGS * 6 || wickets >= MAX_WICKETS_PER_INNINGS;
+      legalBalls >= MAX_OVERS_PER_INNINGS * 6 ||
+      wickets >= MAX_WICKETS_PER_INNINGS ||
+      targetReached;
 
     if (!inningsOver) return match;
 
     if ((match.currentInnings || 1) === 1) {
+      match.target = runs + 1;
       match.currentInnings = 2;
       match.battingTeam = match.teamB?.name || 'Team B';
       match.bowlingTeam = match.teamA?.name || 'Team A';
     } else {
       // Loop demo match indefinitely while keeping strictly increasing seq
+      match.target = null;
       match.currentInnings = 1;
       match.battingTeam = match.teamA?.name || 'Team A';
       match.bowlingTeam = match.teamB?.name || 'Team B';
@@ -84,6 +93,7 @@ class DemoSimulator {
       currentInnings: match.currentInnings,
       battingTeam: match.battingTeam,
       bowlingTeam: match.bowlingTeam,
+      target: match.target,
       score: match.currentScore,
       isNewMatchCycle: match.currentInnings === 1,
     });
@@ -125,18 +135,38 @@ class DemoSimulator {
     }
   }
 
+  scheduleNext(delayMs = env.simulatorIntervalMs) {
+    if (!this.running) return;
+    if (this.timerId) {
+      clearTimeout(this.timerId);
+    }
+    this.timerId = setTimeout(async () => {
+      if (!this.running) return;
+      const result = await this.step('demo');
+      if (!this.running) return;
+
+      const completedOver =
+        result?.ball?.isLegalDelivery &&
+        (result?.score?.legalBalls ?? 0) > 0 &&
+        result.score.legalBalls % 6 === 0;
+
+      const nextDelay = completedOver
+        ? env.simulatorOverPauseMs
+        : env.simulatorIntervalMs;
+      this.scheduleNext(nextDelay);
+    }, delayMs);
+  }
+
   start() {
     if (this.running) return;
     this.running = true;
-    this.timerId = setInterval(() => {
-      this.step('demo');
-    }, env.simulatorIntervalMs);
+    this.scheduleNext(env.simulatorIntervalMs);
   }
 
   pause() {
     this.running = false;
     if (this.timerId) {
-      clearInterval(this.timerId);
+      clearTimeout(this.timerId);
       this.timerId = null;
     }
   }
@@ -149,6 +179,7 @@ class DemoSimulator {
     return {
       running: this.running,
       intervalMs: env.simulatorIntervalMs,
+      overPauseMs: env.simulatorOverPauseMs,
     };
   }
 }

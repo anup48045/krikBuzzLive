@@ -52,11 +52,10 @@ export default function Header() {
                 <Link
                   key={link.href}
                   href={link.href}
-                  className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-                    isActive
+                  className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${isActive
                       ? 'bg-emerald-500/15 text-emerald-300'
                       : 'text-slate-300 hover:bg-slate-800 hover:text-white'
-                  }`}
+                    }`}
                 >
                   {link.href === '/admin' && (
                     <Shield className="h-4 w-4" aria-hidden="true" />

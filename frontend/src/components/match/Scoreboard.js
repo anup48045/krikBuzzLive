@@ -21,7 +21,14 @@ export default function Scoreboard({
   const runs = liveScore?.runs ?? 0;
   const wickets = liveScore?.wickets ?? 0;
   const overs = liveScore?.overs ?? '0.0';
+  const legalBalls = liveScore?.legalBalls ?? 0;
   const runRate = formatRunRate(liveScore?.runRate ?? 0);
+  const target = match?.target ?? null;
+  const runsNeeded =
+    currentInnings === 2 && typeof target === 'number'
+      ? Math.max(0, target - runs)
+      : null;
+  const ballsRemaining = Math.max(0, 120 - legalBalls);
 
   return (
     <section
@@ -36,6 +43,14 @@ export default function Scoreboard({
           <span className="text-xs font-medium text-slate-400">
             Innings {currentInnings}
           </span>
+          {currentInnings === 2 && typeof target === 'number' && (
+            <span className="rounded-md border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-xs font-bold tabular-nums text-amber-300">
+              Target: {target}
+              {runsNeeded > 0
+                ? ` • Need ${runsNeeded} off ${ballsRemaining} balls`
+                : ' • Target achieved!'}
+            </span>
+          )}
         </div>
         <ConnectionStatus state={connectionState} />
       </div>

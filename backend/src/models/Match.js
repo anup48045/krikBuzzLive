@@ -68,6 +68,10 @@ const matchSchema = new mongoose.Schema(
       type: Number,
       default: 0,
     },
+    target: {
+      type: Number,
+      default: null,
+    },
   },
   { timestamps: true }
 );
@@ -86,6 +90,7 @@ matchSchema.methods.toSummaryJSON = function toSummaryJSON() {
     currentInnings: this.currentInnings,
     battingTeam: this.battingTeam,
     bowlingTeam: this.bowlingTeam,
+    target: this.target ?? null,
     score: {
       runs: this.currentScore?.runs ?? 0,
       wickets: this.currentScore?.wickets ?? 0,

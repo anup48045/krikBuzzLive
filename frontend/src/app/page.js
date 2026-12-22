@@ -60,7 +60,7 @@ export default function HomePage() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl border border-slate-800 bg-gradient-to-br from-[#111827] via-[#111827] to-emerald-950/30 p-5 sm:p-7">
+      <section className="rounded-2xl border border-slate-800/90 bg-[#111827]/85 p-5 backdrop-blur-sm sm:p-7">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-300">

@@ -83,6 +83,7 @@ async function recordDelivery(matchKey, deliveryInput) {
   const ballEvent = {
     ...ballDoc.toEventJSON(updatedMatch.matchKey),
     score: newScore,
+    target: updatedMatch.target ?? null,
   };
 
   // Publish immediately after persistence

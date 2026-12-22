@@ -135,7 +135,7 @@ export default function PredictionPanel({
       if (err?.status === 409) {
         setError(
           err.message ||
-            'Prediction is locked or already submitted for this over.'
+          'Prediction is locked or already submitted for this over.'
         );
       } else {
         setError(err?.message || 'Failed to submit prediction.');
@@ -148,7 +148,7 @@ export default function PredictionPanel({
   return (
     <section
       aria-labelledby="prediction-heading"
-      className="rounded-2xl border border-slate-800 bg-[#111827] p-4 sm:p-5"
+      className="feed-scrollbar flex h-full min-h-[268px] flex-col overflow-y-auto rounded-2xl border border-slate-800 bg-[#111827] p-4 sm:p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
@@ -179,15 +179,25 @@ export default function PredictionPanel({
         . Exact match = 10 pts, adjacent = 3 pts.
       </p>
 
-      {currentOverStarted && (
-        <div className="mt-3 flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-xs text-slate-300">
-          <Lock className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
-          <span>
-            Over {formatOverNumber(currentOverIndex)} is in progress and locked.
-            Predictions are open for Over {formatOverNumber(nextOpenOverIndex)}.
-          </span>
-        </div>
-      )}
+      <div className="mt-3 flex min-h-[38px] items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2 text-xs text-slate-300">
+        {currentOverStarted ? (
+          <>
+            <Lock className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+            <span>
+              Over {formatOverNumber(currentOverIndex)} is in progress and locked.
+              Predictions are open for Over {formatOverNumber(nextOpenOverIndex)}.
+            </span>
+          </>
+        ) : (
+          <>
+            <Clock className="h-3.5 w-3.5 shrink-0 text-emerald-400" aria-hidden="true" />
+            <span>
+              Over {formatOverNumber(nextOpenOverIndex)} has not started yet —
+              predictions are open now.
+            </span>
+          </>
+        )}
+      </div>
 
       {!isAuthenticated ? (
         <div className="mt-4 rounded-xl border border-slate-800 bg-slate-900/70 p-4 text-center">
@@ -212,7 +222,7 @@ export default function PredictionPanel({
           </p>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="mt-4 space-y-3">
+        <form onSubmit={handleSubmit} className="mt-4 flex flex-1 flex-col gap-3">
           {error && (
             <div
               role="alert"
@@ -234,11 +244,10 @@ export default function PredictionPanel({
                     type="button"
                     onClick={() => setSelectedBucket(b.value)}
                     aria-pressed={active}
-                    className={`flex min-h-[56px] flex-col items-center justify-center rounded-xl border px-2 py-2 text-center transition-colors ${
-                      active
-                        ? 'border-emerald-400 bg-emerald-500/20 text-white'
-                        : 'border-slate-700 bg-slate-900/70 text-slate-300 hover:border-slate-600 hover:bg-slate-800'
-                    }`}
+                    className={`flex min-h-[56px] flex-col items-center justify-center rounded-xl border px-2 py-2 text-center transition-colors ${active
+                      ? 'border-emerald-400 bg-emerald-500/20 text-white'
+                      : 'border-slate-700 bg-slate-900/70 text-slate-300 hover:border-slate-600 hover:bg-slate-800'
+                      }`}
                   >
                     <span className="text-sm font-bold tabular-nums">{b.value}</span>
                     <span className="text-[11px] text-slate-400">{b.hint}</span>
@@ -251,7 +260,7 @@ export default function PredictionPanel({
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition-colors hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
+            className="mt-auto inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition-colors hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {submitting ? (
               <>

@@ -3,9 +3,15 @@
 import { useMemo, useRef, useState } from 'react';
 import { ArrowUp, Loader2 } from 'lucide-react';
 import { formatOverNumber, getLatestInningsBalls } from '@/utils/formatOvers';
+import { formatRunRate } from '@/utils/formatScore';
 import CommentaryItem from './CommentaryItem';
 
-export default function BallFeed({ balls = [], selectedInnings = 1, loading = false }) {
+export default function BallFeed({
+  balls = [],
+  selectedInnings = 1,
+  loading = false,
+  liveScore = null,
+}) {
   const containerRef = useRef(null);
   const [userScrolledDown, setUserScrolledDown] = useState(false);
 
@@ -53,7 +59,7 @@ export default function BallFeed({ balls = [], selectedInnings = 1, loading = fa
   if (loading) {
     return (
       <div
-        className="flex min-h-[240px] flex-col items-center justify-center gap-2 rounded-2xl border border-slate-800 bg-[#111827] p-6 text-slate-400"
+        className="flex h-full min-h-[240px] flex-col items-center justify-center gap-2 rounded-2xl border border-slate-800 bg-[#111827] p-6 text-slate-400"
         aria-label="Loading ball-by-ball feed"
       >
         <Loader2 className="h-6 w-6 animate-spin text-emerald-400" aria-hidden="true" />
@@ -64,7 +70,7 @@ export default function BallFeed({ balls = [], selectedInnings = 1, loading = fa
 
   if (groupedOvers.length === 0) {
     return (
-      <div className="rounded-2xl border border-slate-800 bg-[#111827] p-8 text-center">
+      <div className="flex h-full min-h-[240px] flex-col items-center justify-center rounded-2xl border border-slate-800 bg-[#111827] p-8 text-center">
         <p className="text-sm font-medium text-slate-200">
           No deliveries recorded for Innings {selectedInnings} yet.
         </p>
@@ -76,17 +82,32 @@ export default function BallFeed({ balls = [], selectedInnings = 1, loading = fa
   }
 
   return (
-    <div className="relative rounded-2xl border border-slate-800 bg-[#111827]">
-      <div className="flex h-14 items-center justify-between border-b border-slate-800 px-4">
-        <h2 className="text-sm font-semibold text-white">
-          Ball-by-Ball Commentary
-        </h2>
+    <div className="relative flex h-full flex-col rounded-2xl border border-slate-800 bg-[#111827]">
+      <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-slate-800 px-4">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <h2 className="truncate text-sm font-semibold text-white">
+            Ball-by-Ball Commentary
+          </h2>
+          {liveScore && (
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-bold tabular-nums text-emerald-300">
+              <span>
+                {liveScore.runs ?? 0}/{liveScore.wickets ?? 0}
+              </span>
+              <span className="font-medium text-slate-300">
+                ({liveScore.overs ?? '0.0'} ov)
+              </span>
+              <span className="hidden font-medium text-emerald-400 sm:inline">
+                • CRR {formatRunRate(liveScore.runRate ?? 0)}
+              </span>
+            </span>
+          )}
+        </div>
         <button
           type="button"
           onClick={scrollToLatest}
           tabIndex={userScrolledDown ? 0 : -1}
           aria-hidden={!userScrolledDown}
-          className={`inline-flex h-9 items-center gap-1 rounded-lg bg-emerald-500/20 px-2.5 text-xs font-semibold text-emerald-300 transition-opacity hover:bg-emerald-500/30 ${
+          className={`inline-flex h-9 shrink-0 items-center gap-1 rounded-lg bg-emerald-500/20 px-2.5 text-xs font-semibold text-emerald-300 transition-opacity hover:bg-emerald-500/30 ${
             userScrolledDown
               ? 'opacity-100'
               : 'pointer-events-none opacity-0'
@@ -100,7 +121,7 @@ export default function BallFeed({ balls = [], selectedInnings = 1, loading = fa
       <div
         ref={containerRef}
         onScroll={handleScroll}
-        className="feed-scrollbar max-h-[420px] space-y-5 overflow-y-auto p-4 [overflow-anchor:auto]"
+        className="feed-scrollbar max-h-[420px] min-h-0 flex-1 space-y-5 overflow-y-auto p-4 lg:max-h-none [overflow-anchor:auto]"
       >
         {groupedOvers.map((overGroup) => (
           <div key={overGroup.overIndex} className="space-y-2.5">

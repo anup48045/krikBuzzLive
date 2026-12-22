@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { WS_BASE_URL } from '@/services/api';
 import { getMatchBalls, getMatches } from '@/services/match.service';
+import { getChatMessages } from '@/services/chat.service';
 import {
   appendChatMessageIdempotent,
   applyCommentaryToBalls,
@@ -122,6 +123,7 @@ export function useMatchSocket(matchId) {
               ? {
                   ...prev,
                   currentInnings: payload.innings ?? prev.currentInnings,
+                  target: payload.target !== undefined ? payload.target : prev.target,
                   score: payload.score,
                 }
               : prev
@@ -143,6 +145,7 @@ export function useMatchSocket(matchId) {
                 currentInnings: payload.currentInnings ?? 1,
                 battingTeam: payload.battingTeam ?? prev.battingTeam,
                 bowlingTeam: payload.bowlingTeam ?? prev.bowlingTeam,
+                target: payload.target !== undefined ? payload.target : prev.target,
                 score: payload.score ?? {
                   runs: 0,
                   wickets: 0,
@@ -163,6 +166,23 @@ export function useMatchSocket(matchId) {
 
       if (payload.type === 'chat' && payload.message) {
         setChatMessages((prev) => appendChatMessageIdempotent(prev, payload.message));
+        return;
+      }
+
+      if (payload.type === 'chat_updated' && payload.message) {
+        setChatMessages((prev) =>
+          prev.map((m) => (m.id === payload.message.id ? payload.message : m))
+        );
+        return;
+      }
+
+      if (payload.type === 'chat_deleted' && payload.messageId) {
+        setChatMessages((prev) => prev.filter((m) => m.id !== payload.messageId));
+        return;
+      }
+
+      if (payload.type === 'chat_cleared') {
+        setChatMessages([]);
         return;
       }
 
@@ -200,9 +220,10 @@ export function useMatchSocket(matchId) {
     setError(null);
 
     try {
-      const [matchesList, initialBalls] = await Promise.all([
+      const [matchesList, initialBalls, initialChat] = await Promise.all([
         getMatches(),
         getMatchBalls(matchId, 0),
+        getChatMessages(matchId).catch(() => []),
       ]);
 
       if (unmountedRef.current) return;
@@ -213,6 +234,7 @@ export function useMatchSocket(matchId) {
 
       const sorted = mergeBallsIdempotent([], initialBalls);
       setBalls(sorted);
+      setChatMessages(Array.isArray(initialChat) ? initialChat : []);
 
       if (sorted.length > 0) {
         lastSeqRef.current = sorted[sorted.length - 1].seq;
@@ -272,6 +294,21 @@ export function useMatchSocket(matchId) {
     setChatMessages((prev) => appendChatMessageIdempotent(prev, message));
   }, []);
 
+  const updateChatMessageLocal = useCallback((message) => {
+    if (!message?.id) return;
+    setChatMessages((prev) =>
+      prev.map((m) => (m.id === message.id ? message : m))
+    );
+  }, []);
+
+  const removeChatMessageLocal = useCallback((messageId) => {
+    setChatMessages((prev) => prev.filter((m) => m.id !== messageId));
+  }, []);
+
+  const clearChatMessagesLocal = useCallback(() => {
+    setChatMessages([]);
+  }, []);
+
   const currentInnings = useMemo(() => {
     if (match?.currentInnings) {
       return match.currentInnings;
@@ -281,6 +318,18 @@ export function useMatchSocket(matchId) {
     }
     return 1;
   }, [balls, match]);
+
+  const effectiveMatch = useMemo(() => {
+    if (!match) return null;
+    if (currentInnings === 2 && (match.target === null || match.target === undefined)) {
+      const inn1Balls = balls.filter((b) => (b.innings ?? 1) === 1);
+      if (inn1Balls.length > 0) {
+        const inn1Runs = computeScoreFromBalls(inn1Balls, 1).runs;
+        return { ...match, target: inn1Runs + 1 };
+      }
+    }
+    return match;
+  }, [match, balls, currentInnings]);
 
   const liveScore = useMemo(() => {
     if (match?.score) {
@@ -307,7 +356,7 @@ export function useMatchSocket(matchId) {
   }, [liveScore.legalBalls]);
 
   return {
-    match,
+    match: effectiveMatch,
     balls,
     chatMessages,
     connectionState,
@@ -319,5 +368,8 @@ export function useMatchSocket(matchId) {
     lastScoredSeq,
     retryBootstrap: bootstrap,
     addApprovedChatMessage,
+    updateChatMessageLocal,
+    removeChatMessageLocal,
+    clearChatMessagesLocal,
   };
 }

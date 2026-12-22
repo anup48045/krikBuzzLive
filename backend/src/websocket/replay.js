@@ -1,5 +1,6 @@
 const WebSocket = require('ws');
 const Ball = require('../models/Ball');
+const ChatMessage = require('../models/ChatMessage');
 const Match = require('../models/Match');
 
 /**
@@ -62,6 +63,20 @@ async function replayAndAttachLive(session, matchKey, since) {
     };
     session.ws.send(JSON.stringify(event));
     highestSentSeq = Math.max(highestSentSeq, ball.seq);
+  }
+
+  // Replay recent persisted chat messages so chat history survives page changes/reconnects
+  const recentChats = await ChatMessage.find({ matchId: match._id })
+    .sort({ createdAt: -1 })
+    .limit(100);
+  for (const chatDoc of recentChats.reverse()) {
+    if (session.ws.readyState !== WebSocket.OPEN) return;
+    session.ws.send(
+      JSON.stringify({
+        type: 'chat',
+        message: chatDoc.toPublicJSON(),
+      })
+    );
   }
 
   // Drain buffered events in order, skipping any ball already sent

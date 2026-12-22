@@ -46,6 +46,9 @@ export default function MatchPage({ params }) {
     lastScoredSeq,
     retryBootstrap,
     addApprovedChatMessage,
+    updateChatMessageLocal,
+    removeChatMessageLocal,
+    clearChatMessagesLocal,
   } = useMatchSocket(matchId);
 
   const [mobileTab, setMobileTab] = useState('feed');
@@ -136,11 +139,10 @@ export default function MatchPage({ params }) {
               role="tab"
               aria-selected={active}
               onClick={() => setMobileTab(tab.id)}
-              className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1.5 text-[11px] font-semibold transition-colors ${
-                active
-                  ? 'bg-emerald-500 text-slate-950'
-                  : 'text-slate-300 hover:bg-slate-800'
-              }`}
+              className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1.5 text-[11px] font-semibold transition-colors ${active
+                ? 'bg-emerald-500 text-slate-950'
+                : 'text-slate-300 hover:bg-slate-800'
+                }`}
             >
               <Icon className="h-4 w-4" aria-hidden="true" />
               <span>{tab.label}</span>
@@ -149,31 +151,33 @@ export default function MatchPage({ params }) {
         })}
       </div>
 
-      {/* Desktop 2-column layout; mobile shows active tab */}
-      <div className="grid gap-6 lg:grid-cols-12">
+      {/* Desktop 2-column equal-height layout; mobile shows active tab */}
+      <div className="grid gap-6 lg:grid-cols-12 lg:items-stretch">
         <div
-          className={`space-y-4 lg:col-span-7 ${
-            mobileTab === 'feed' ? 'block' : 'hidden lg:block'
-          }`}
+          className={`flex flex-col gap-4 lg:col-span-7 lg:h-[540px] ${mobileTab === 'feed' ? 'flex' : 'hidden lg:flex'
+            }`}
         >
           <InningsTabs
             inningsList={inningsList}
             selectedInnings={activeInnings}
             onSelectInnings={setSelectedInnings}
           />
-          <BallFeed
-            balls={balls}
-            selectedInnings={activeInnings}
-            loading={loading}
-          />
+          <div className="min-h-0 flex-1">
+            <BallFeed
+              balls={balls}
+              selectedInnings={activeInnings}
+              loading={loading}
+              liveScore={liveScore}
+            />
+          </div>
         </div>
 
-        <div className="space-y-4 lg:col-span-5">
+        <div className="flex flex-col gap-4 lg:col-span-5 lg:h-[540px]">
           {/* Desktop right-panel tab bar keeps the page compact so only BallFeed scrolls */}
           <div
             role="tablist"
             aria-label="Match tools"
-            className="hidden grid-cols-4 gap-1 rounded-xl border border-slate-800 bg-[#111827] p-1 lg:grid"
+            className="hidden shrink-0 grid-cols-4 gap-1 rounded-xl border border-slate-800 bg-[#111827] p-1 lg:grid"
           >
             {MOBILE_TABS.filter((t) => t.id !== 'feed').map((tab) => {
               const active = desktopRightTab === tab.id;
@@ -185,11 +189,10 @@ export default function MatchPage({ params }) {
                   role="tab"
                   aria-selected={active}
                   onClick={() => setDesktopRightTab(tab.id)}
-                  className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold transition-colors ${
-                    active
-                      ? 'bg-emerald-500 text-slate-950'
-                      : 'text-slate-300 hover:bg-slate-800'
-                  }`}
+                  className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold transition-colors ${active
+                    ? 'bg-emerald-500 text-slate-950'
+                    : 'text-slate-300 hover:bg-slate-800'
+                    }`}
                 >
                   <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{tab.label}</span>
@@ -199,13 +202,12 @@ export default function MatchPage({ params }) {
           </div>
 
           <div
-            className={
-              mobileTab === 'predict'
-                ? 'block'
-                : desktopRightTab === 'predict'
+            className={`min-h-0 flex-1 ${mobileTab === 'predict'
+              ? 'block'
+              : desktopRightTab === 'predict'
                 ? 'hidden lg:block'
                 : 'hidden'
-            }
+              }`}
           >
             <PredictionPanel
               matchId={matchId}
@@ -215,41 +217,41 @@ export default function MatchPage({ params }) {
           </div>
 
           <div
-            className={
-              mobileTab === 'chat'
-                ? 'block'
-                : desktopRightTab === 'chat'
+            className={`min-h-0 flex-1 ${mobileTab === 'chat'
+              ? 'block'
+              : desktopRightTab === 'chat'
                 ? 'hidden lg:block'
                 : 'hidden'
-            }
+              }`}
           >
             <ChatPanel
               matchId={matchId}
               messages={chatMessages}
               onApprovedMessage={addApprovedChatMessage}
+              onUpdatedMessage={updateChatMessageLocal}
+              onDeletedMessage={removeChatMessageLocal}
+              onClearedChat={clearChatMessagesLocal}
             />
           </div>
 
           <div
-            className={
-              mobileTab === 'ask'
-                ? 'block'
-                : desktopRightTab === 'ask'
+            className={`min-h-0 flex-1 ${mobileTab === 'ask'
+              ? 'block'
+              : desktopRightTab === 'ask'
                 ? 'hidden lg:block'
                 : 'hidden'
-            }
+              }`}
           >
             <AskMatchPanel matchId={matchId} />
           </div>
 
           <div
-            className={
-              mobileTab === 'leaders'
-                ? 'block'
-                : desktopRightTab === 'leaders'
+            className={`min-h-0 flex-1 ${mobileTab === 'leaders'
+              ? 'block'
+              : desktopRightTab === 'leaders'
                 ? 'hidden lg:block'
                 : 'hidden'
-            }
+              }`}
           >
             <LeaderboardTable
               matchId={matchId}

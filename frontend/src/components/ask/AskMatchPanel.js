@@ -53,7 +53,7 @@ export default function AskMatchPanel({ matchId }) {
   return (
     <section
       aria-labelledby="ask-match-heading"
-      className="rounded-2xl border border-slate-800 bg-[#111827] p-4 sm:p-5"
+      className="flex h-full flex-col rounded-2xl border border-slate-800 bg-[#111827] p-4 sm:p-5"
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
@@ -86,61 +86,19 @@ export default function AskMatchPanel({ matchId }) {
           </Link>
         </div>
       ) : (
-        <>
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {SAMPLE_QUESTIONS.map((sample) => (
-              <button
-                key={sample}
-                type="button"
-                disabled={loading}
-                onClick={() => submitQuestion(sample)}
-                className="min-h-[36px] rounded-lg border border-slate-700 bg-slate-900/70 px-2.5 py-1 text-xs text-slate-300 transition-colors hover:border-emerald-500/50 hover:text-white disabled:opacity-50"
-              >
-                {sample}
-              </button>
-            ))}
-          </div>
-
-          <form onSubmit={handleFormSubmit} className="mt-3 flex items-center gap-2">
-            <label htmlFor="ask-match-input" className="sr-only">
-              Ask a question about the match
-            </label>
-            <input
-              id="ask-match-input"
-              type="text"
-              value={question}
-              onChange={(e) => setQuestion(e.target.value)}
-              placeholder="Ask about score, batters, or overs..."
-              className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-900/80 px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:border-emerald-400 focus:outline-none"
-            />
-            <button
-              type="submit"
-              disabled={loading || !question.trim()}
-              aria-label="Submit question"
-              className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-2 text-sm font-semibold text-slate-950 transition-colors hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {loading ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <Send className="h-4 w-4" aria-hidden="true" />
-              )}
-              <span className="hidden sm:inline">Ask</span>
-            </button>
-          </form>
-
-          {error && (
-            <div
-              role="alert"
-              className="mt-3 flex items-start gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-200"
-            >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" aria-hidden="true" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          {history.length > 0 && (
-            <div className="mt-4 space-y-2.5">
-              {history.map((item) => (
+        <div className="mt-4 flex min-h-0 flex-1 flex-col">
+          <div className="feed-scrollbar min-h-0 flex-1 space-y-2.5 overflow-y-auto pr-1">
+            {history.length === 0 ? (
+              <div className="flex h-full min-h-[140px] flex-col items-center justify-center text-center">
+                <p className="text-sm font-medium text-slate-300">
+                  Ask a question about the match.
+                </p>
+                <p className="mt-1 text-xs text-slate-400">
+                  Tap a quick prompt below or type your own question.
+                </p>
+              </div>
+            ) : (
+              history.map((item) => (
                 <div
                   key={item.id}
                   className="rounded-xl border border-slate-800 bg-[#0f1626] p-3.5 text-sm"
@@ -152,10 +110,63 @@ export default function AskMatchPanel({ matchId }) {
                     {item.answer}
                   </p>
                 </div>
+              ))
+            )}
+          </div>
+
+          <div className="mt-auto space-y-2.5 border-t border-slate-800 pt-3">
+            {error && (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-200"
+              >
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" aria-hidden="true" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            <div className="flex flex-wrap gap-1.5">
+              {SAMPLE_QUESTIONS.map((sample) => (
+                <button
+                  key={sample}
+                  type="button"
+                  disabled={loading}
+                  onClick={() => submitQuestion(sample)}
+                  className="min-h-[32px] rounded-lg border border-slate-700 bg-slate-900/70 px-2.5 py-1 text-xs text-slate-300 transition-colors hover:border-emerald-500/50 hover:text-white disabled:opacity-50"
+                >
+                  {sample}
+                </button>
               ))}
             </div>
-          )}
-        </>
+
+            <form onSubmit={handleFormSubmit} className="flex items-center gap-2">
+              <label htmlFor="ask-match-input" className="sr-only">
+                Ask a question about the match
+              </label>
+              <input
+                id="ask-match-input"
+                type="text"
+                value={question}
+                onChange={(e) => setQuestion(e.target.value)}
+                placeholder="Ask about score, batters, or overs..."
+                className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-900/80 px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:border-emerald-400 focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={loading || !question.trim()}
+                aria-label="Submit question"
+                className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-2 text-sm font-semibold text-slate-950 transition-colors hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {loading ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Send className="h-4 w-4" aria-hidden="true" />
+                )}
+                <span className="hidden sm:inline">Ask</span>
+              </button>
+            </form>
+          </div>
+        </div>
       )}
     </section>
   );

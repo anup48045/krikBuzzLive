@@ -292,6 +292,69 @@ describe('Krikbuzz Live MVP Backend Acceptance Tests', () => {
         .send({ text: 'Sixth message too fast' });
       assert.equal(rateLimited.status, 429);
     });
+
+    it('Persists chat history, allows owner edit/delete, and allows admin particular/complete deletion', async () => {
+      // History should return persisted approved messages
+      const historyRes = await request(app).get('/api/matches/demo/chat');
+      assert.equal(historyRes.status, 200);
+      assert.ok(historyRes.body.messages.length >= 1);
+      const firstMsgId = historyRes.body.messages[0].id;
+
+      // Another fan cannot edit or delete Fan 1's message
+      const otherEdit = await request(app)
+        .patch(`/api/matches/demo/chat/${firstMsgId}`)
+        .set('Authorization', `Bearer ${fan2Token}`)
+        .send({ text: 'Hijacked edit' });
+      assert.equal(otherEdit.status, 403);
+
+      const otherDel = await request(app)
+        .delete(`/api/matches/demo/chat/${firstMsgId}`)
+        .set('Authorization', `Bearer ${fan2Token}`);
+      assert.equal(otherDel.status, 403);
+
+      // Owner can edit their own message (moderated)
+      const abusiveEdit = await request(app)
+        .patch(`/api/matches/demo/chat/${firstMsgId}`)
+        .set('Authorization', `Bearer ${fanToken}`)
+        .send({ text: 'Tu chutiya hai' });
+      assert.equal(abusiveEdit.status, 422);
+
+      const validEdit = await request(app)
+        .patch(`/api/matches/demo/chat/${firstMsgId}`)
+        .set('Authorization', `Bearer ${fanToken}`)
+        .send({ text: 'Updated: great comeback over!' });
+      assert.equal(validEdit.status, 200);
+      assert.equal(validEdit.body.message.text, 'Updated: great comeback over!');
+      assert.ok(validEdit.body.message.editedAt);
+
+      // Owner can delete their own message
+      const ownerDel = await request(app)
+        .delete(`/api/matches/demo/chat/${firstMsgId}`)
+        .set('Authorization', `Bearer ${fanToken}`);
+      assert.equal(ownerDel.status, 200);
+
+      // Admin can delete any particular message
+      const afterOwnerDel = await request(app).get('/api/matches/demo/chat');
+      const secondMsgId = afterOwnerDel.body.messages[0].id;
+      const adminDelOne = await request(app)
+        .delete(`/api/matches/demo/chat/${secondMsgId}`)
+        .set('Authorization', `Bearer ${adminToken}`);
+      assert.equal(adminDelOne.status, 200);
+
+      // Fan cannot clear all chat; Admin can clear all chat
+      const fanClear = await request(app)
+        .delete('/api/matches/demo/chat')
+        .set('Authorization', `Bearer ${fanToken}`);
+      assert.equal(fanClear.status, 403);
+
+      const adminClear = await request(app)
+        .delete('/api/matches/demo/chat')
+        .set('Authorization', `Bearer ${adminToken}`);
+      assert.equal(adminClear.status, 200);
+
+      const afterClear = await request(app).get('/api/matches/demo/chat');
+      assert.equal(afterClear.body.messages.length, 0);
+    });
   });
 
   describe('Ask the Match Grounding', () => {

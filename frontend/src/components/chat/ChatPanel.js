@@ -8,9 +8,15 @@ import {
   MessageSquare,
   Send,
   ShieldAlert,
+  Trash2,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
-import { sendChatMessage } from '@/services/chat.service';
+import {
+  clearMatchChat,
+  deleteChatMessage,
+  editChatMessage,
+  sendChatMessage,
+} from '@/services/chat.service';
 import ChatMessage from './ChatMessage';
 
 const MAX_CHAT_LENGTH = 280;
@@ -19,11 +25,16 @@ export default function ChatPanel({
   matchId,
   messages = [],
   onApprovedMessage,
+  onUpdatedMessage,
+  onDeletedMessage,
+  onClearedChat,
 }) {
-  const { isAuthenticated } = useAuth();
+  const { user, isAuthenticated, isAdmin } = useAuth();
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
-  const [feedback, setFeedback] = useState(null); // { type: 'moderation' | 'rate_limit' | 'error', message: string }
+  const [clearing, setClearing] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
+  const [feedback, setFeedback] = useState(null);
   const listRef = useRef(null);
 
   useEffect(() => {
@@ -55,7 +66,6 @@ export default function ChatPanel({
     setSending(true);
     setFeedback(null);
 
-    // Do NOT optimistically display message before server moderation approves it
     try {
       const res = await sendChatMessage(matchId, trimmed);
       if (res?.message) {
@@ -88,25 +98,97 @@ export default function ChatPanel({
     }
   }
 
+  async function handleEdit(messageId, newText) {
+    const res = await editChatMessage(matchId, messageId, newText);
+    if (res?.message) {
+      onUpdatedMessage?.(res.message);
+    }
+  }
+
+  async function handleDelete(messageId) {
+    try {
+      await deleteChatMessage(matchId, messageId);
+      onDeletedMessage?.(messageId);
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        message: err?.message || 'Could not delete message.',
+      });
+    }
+  }
+
+  async function handleClearAll() {
+    if (!isAdmin || clearing) return;
+    setClearing(true);
+    setFeedback(null);
+    try {
+      await clearMatchChat(matchId);
+      onClearedChat?.();
+      setConfirmClear(false);
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        message: err?.message || 'Could not clear chat.',
+      });
+    } finally {
+      setClearing(false);
+    }
+  }
+
   return (
     <section
       aria-labelledby="chat-heading"
-      className="flex flex-col rounded-2xl border border-slate-800 bg-[#111827]"
+      className="flex h-[440px] flex-col rounded-2xl border border-slate-800 bg-[#111827] lg:h-full"
     >
-      <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
+      <div className="flex items-center justify-between gap-2 border-b border-slate-800 px-4 py-3">
         <div className="flex items-center gap-2">
           <MessageSquare className="h-5 w-5 text-emerald-400" aria-hidden="true" />
           <h2 id="chat-heading" className="text-base font-bold text-white">
             Live Fan Chat
           </h2>
         </div>
-        <span className="text-xs text-slate-400">AI Moderated</span>
+
+        <div className="flex items-center gap-2">
+          {isAdmin && messages.length > 0 && (
+            confirmClear ? (
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  disabled={clearing}
+                  onClick={handleClearAll}
+                  className="rounded-md bg-rose-500 px-2 py-1 text-[11px] font-semibold text-white hover:bg-rose-400 disabled:opacity-50"
+                >
+                  {clearing ? 'Clearing...' : 'Confirm Clear'}
+                </button>
+                <button
+                  type="button"
+                  disabled={clearing}
+                  onClick={() => setConfirmClear(false)}
+                  className="rounded-md border border-slate-700 px-2 py-1 text-[11px] text-slate-300 hover:bg-slate-800"
+                >
+                  Cancel
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmClear(true)}
+                aria-label="Clear all chat messages"
+                className="inline-flex items-center gap-1 rounded-md border border-rose-500/40 bg-rose-500/10 px-2 py-1 text-[11px] font-semibold text-rose-300 hover:bg-rose-500/20"
+              >
+                <Trash2 className="h-3 w-3" aria-hidden="true" />
+                <span>Clear All</span>
+              </button>
+            )
+          )}
+          <span className="text-xs text-slate-400">AI Moderated</span>
+        </div>
       </div>
 
       <div
         ref={listRef}
         aria-live="polite"
-        className="h-[300px] space-y-2.5 overflow-y-auto p-4"
+        className="feed-scrollbar min-h-0 flex-1 space-y-2.5 overflow-y-auto p-4"
       >
         {messages.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center text-center">
@@ -118,7 +200,19 @@ export default function ChatPanel({
             </p>
           </div>
         ) : (
-          messages.map((msg) => <ChatMessage key={msg.id} message={msg} />)
+          messages.map((msg) => {
+            const isOwner = Boolean(user?.id && msg.userId === user.id);
+            return (
+              <ChatMessage
+                key={msg.id}
+                message={msg}
+                canEdit={isOwner}
+                canDelete={isOwner || isAdmin}
+                onEdit={handleEdit}
+                onDelete={handleDelete}
+              />
+            );
+          })
         )}
       </div>
 

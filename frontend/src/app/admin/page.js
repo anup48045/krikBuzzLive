@@ -1,18 +1,26 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   AlertCircle,
   CheckCircle2,
   Loader2,
+  MessageSquare,
   Pause,
   Play,
+  RefreshCw,
   Shield,
   StepForward,
+  Trash2,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { simulateMatch } from '@/services/match.service';
+import {
+  clearMatchChat,
+  deleteChatMessage,
+  getChatMessages,
+} from '@/services/chat.service';
 
 const ACTIONS = [
   {
@@ -46,6 +54,51 @@ export default function AdminPage() {
   const [matchId, setMatchId] = useState('demo');
   const [busyAction, setBusyAction] = useState('');
   const [statusMessage, setStatusMessage] = useState(null); // { type: 'success' | 'error', text: string }
+  const [chatMessages, setChatMessages] = useState([]);
+  const [loadingChat, setLoadingChat] = useState(false);
+  const [chatActionMsg, setChatActionMsg] = useState('');
+
+  const loadAdminChat = useCallback(async (targetId) => {
+    const id = (targetId || '').trim();
+    if (!id) return;
+    setLoadingChat(true);
+    try {
+      const list = await getChatMessages(id);
+      setChatMessages(list);
+    } catch {
+      setChatMessages([]);
+    } finally {
+      setLoadingChat(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isAuthenticated && isAdmin) {
+      loadAdminChat(matchId);
+    }
+  }, [isAuthenticated, isAdmin, matchId, loadAdminChat]);
+
+  async function handleDeleteSingleChat(messageId) {
+    setChatActionMsg('');
+    try {
+      await deleteChatMessage(matchId.trim(), messageId);
+      setChatMessages((prev) => prev.filter((m) => m.id !== messageId));
+      setChatActionMsg('Deleted selected chat message.');
+    } catch (err) {
+      setChatActionMsg(err?.message || 'Failed to delete chat message.');
+    }
+  }
+
+  async function handleClearAllChat() {
+    setChatActionMsg('');
+    try {
+      await clearMatchChat(matchId.trim());
+      setChatMessages([]);
+      setChatActionMsg(`Cleared all chat messages for "${matchId.trim()}".`);
+    } catch (err) {
+      setChatActionMsg(err?.message || 'Failed to clear chat messages.');
+    }
+  }
 
   async function handleAction(action) {
     if (!matchId.trim() || busyAction) return;
@@ -176,11 +229,10 @@ export default function AdminPage() {
         {statusMessage && (
           <div
             role="status"
-            className={`mt-5 flex items-start gap-2.5 rounded-xl border p-3.5 text-sm ${
-              statusMessage.type === 'success'
+            className={`mt-5 flex items-start gap-2.5 rounded-xl border p-3.5 text-sm ${statusMessage.type === 'success'
                 ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200'
                 : 'border-rose-500/40 bg-rose-500/10 text-rose-200'
-            }`}
+              }`}
           >
             {statusMessage.type === 'success' ? (
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />

@@ -37,6 +37,10 @@ const chatMessageSchema = new mongoose.Schema(
       type: Date,
       default: Date.now,
     },
+    editedAt: {
+      type: Date,
+      default: null,
+    },
   },
   { versionKey: false }
 );
@@ -50,6 +54,7 @@ chatMessageSchema.methods.toPublicJSON = function toPublicJSON() {
     userName: this.userName,
     text: this.text,
     createdAt: this.createdAt,
+    editedAt: this.editedAt || null,
   };
 };
 
