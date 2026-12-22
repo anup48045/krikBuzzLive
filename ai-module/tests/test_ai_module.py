@@ -89,3 +89,18 @@ def test_numeric_claim_validator():
     facts = {"topScorer": {"name": "Example Batter", "runs": 52}}
     assert validate_numeric_claims("Example Batter has 52 runs.", facts) is True
     assert validate_numeric_claims("Example Batter has 99 runs.", facts) is False
+
+
+def test_langchain_lcel_chain_with_fake_model():
+    import asyncio
+    from langchain_core.language_models.fake_chat_models import FakeListChatModel
+    from app.services.llm_client import run_langchain_chain
+    from app.services.prompt_builder import ASK_PROMPT, get_ask_inputs
+
+    fake_llm = FakeListChatModel(responses=["Example Batter leads with 52 runs."])
+    inputs = get_ask_inputs(
+        "Who is the top scorer?",
+        {"topScorer": {"name": "Example Batter", "runs": 52}},
+    )
+    output = asyncio.run(run_langchain_chain(ASK_PROMPT, inputs, model_override=fake_llm))
+    assert output == "Example Batter leads with 52 runs."

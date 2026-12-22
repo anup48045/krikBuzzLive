@@ -1,8 +1,8 @@
 import json
 import re
 from typing import Any, Dict, Set
-from app.services.llm_client import call_llm
-from app.services.prompt_builder import build_ask_prompt
+from app.services.llm_client import run_langchain_chain
+from app.services.prompt_builder import ASK_PROMPT, get_ask_inputs
 
 UNSUPPORTED_RESPONSE = (
     "The stored match data does not contain enough information to answer that question."
@@ -86,8 +86,8 @@ async def answer_match_question(question: str, facts: Dict[str, Any]) -> str:
     if fallback == UNSUPPORTED_RESPONSE:
         return UNSUPPORTED_RESPONSE
 
-    prompt = build_ask_prompt(question, facts)
-    llm_answer = await call_llm(prompt)
+    inputs = get_ask_inputs(question, facts)
+    llm_answer = await run_langchain_chain(ASK_PROMPT, inputs)
     if llm_answer and validate_numeric_claims(llm_answer, facts):
         return llm_answer
 
