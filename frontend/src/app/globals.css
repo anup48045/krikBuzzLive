@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+:root {
+  --bg-primary: #090e1a;
+  --bg-surface: #111827;
+  --bg-elevated: #1a2234;
+  --border-subtle: #243047;
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --accent-live: #10b981;
+  --accent-wicket: #f43f5e;
+  --accent-boundary: #f59e0b;
+}
+
+html,
+body {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  overflow-x: clip;
+}
+
+/* Ensure visible keyboard focus indicators across all interactive elements */
+*:focus-visible {
+  outline: 2px solid #34d399;
+  outline-offset: 2px;
+}
+
+/* Tabular numbers prevent score updates from causing layout jumps */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle dark scrollbar for feed and chat panels */
+.feed-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #334155 transparent;
+}
+
+.feed-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.feed-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.feed-scrollbar::-webkit-scrollbar-thumb {
+  background-color: #334155;
+  border-radius: 9999px;
+}
+
+.feed-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: #475569;
+}

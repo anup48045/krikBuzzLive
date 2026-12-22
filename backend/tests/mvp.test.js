@@ -1,0 +1,314 @@
+const { describe, it, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const http = require('node:http');
+const request = require('supertest');
+const WebSocket = require('ws');
+const bcrypt = require('bcryptjs');
+const { MongoMemoryServer } = require('mongodb-memory-server');
+
+const { connectDB, disconnectDB } = require('../src/config/db');
+const app = require('../src/app');
+const { attachWebSocketServer } = require('../src/websocket/wsServer');
+const demoSimulator = require('../src/simulator/demoSimulator');
+const { recordDelivery } = require('../src/services/ball.service');
+const User = require('../src/models/User');
+const ChatMessage = require('../src/models/ChatMessage');
+const { chatRateLimiter } = require('../src/middleware/rateLimit');
+
+let mongoServer;
+let httpServer;
+let port;
+let fanToken;
+let fan2Token;
+let adminToken;
+
+describe('Krikbuzz Live MVP Backend Acceptance Tests', () => {
+  before(async () => {
+    mongoServer = await MongoMemoryServer.create();
+    await connectDB(mongoServer.getUri());
+    await demoSimulator.ensureDemoMatch();
+
+    // Seed an admin user directly in DB
+    const adminHash = await bcrypt.hash('AdminPass123!', 10);
+    await User.create({
+      name: 'Admin User',
+      email: 'admin@test.local',
+      passwordHash: adminHash,
+      role: 'admin',
+    });
+
+    httpServer = http.createServer(app);
+    attachWebSocketServer(httpServer);
+    await new Promise((resolve) => {
+      httpServer.listen(0, () => {
+        port = httpServer.address().port;
+        resolve();
+      });
+    });
+  });
+
+  after(async () => {
+    demoSimulator.pause();
+    await new Promise((resolve) => httpServer.close(resolve));
+    await disconnectDB();
+    await mongoServer.stop();
+  });
+
+  describe('Auth and Roles', () => {
+    it('GET /api/health returns { status: "ok" }', async () => {
+      const res = await request(app).get('/api/health');
+      assert.equal(res.status, 200);
+      assert.deepEqual(res.body, { status: 'ok' });
+    });
+
+    it('Signup creates a fan even if role: "admin" is passed, and rejects duplicate email', async () => {
+      const res = await request(app).post('/api/auth/signup').send({
+        name: 'Fan One',
+        email: 'fan1@test.local',
+        password: 'password123',
+        role: 'admin',
+      });
+      assert.equal(res.status, 201);
+      assert.ok(res.body.token);
+      assert.equal(res.body.user.role, 'fan');
+      assert.equal(res.body.user.passwordHash, undefined);
+      fanToken = res.body.token;
+
+      const dup = await request(app).post('/api/auth/signup').send({
+        name: 'Fan One Dup',
+        email: 'fan1@test.local',
+        password: 'password123',
+      });
+      assert.equal(dup.status, 409);
+
+      const res2 = await request(app).post('/api/auth/signup').send({
+        name: 'Fan Two',
+        email: 'fan2@test.local',
+        password: 'password123',
+      });
+      assert.equal(res2.status, 201);
+      fan2Token = res2.body.token;
+    });
+
+    it('Login succeeds with valid credentials and fails with invalid credentials', async () => {
+      const bad = await request(app).post('/api/auth/login').send({
+        email: 'fan1@test.local',
+        password: 'wrong-password',
+      });
+      assert.equal(bad.status, 401);
+
+      const adminLogin = await request(app).post('/api/auth/login').send({
+        email: 'admin@test.local',
+        password: 'AdminPass123!',
+      });
+      assert.equal(adminLogin.status, 200);
+      assert.equal(adminLogin.body.user.role, 'admin');
+      adminToken = adminLogin.body.token;
+    });
+
+    it('Rejects unauthenticated requests and prevents fan from calling admin simulate endpoint', async () => {
+      const noAuth = await request(app)
+        .post('/api/matches/demo/simulate')
+        .send({ action: 'step' });
+      assert.equal(noAuth.status, 401);
+
+      const fanCall = await request(app)
+        .post('/api/matches/demo/simulate')
+        .set('Authorization', `Bearer ${fanToken}`)
+        .send({ action: 'step' });
+      assert.equal(fanCall.status, 403);
+
+      const adminCall = await request(app)
+        .post('/api/matches/demo/simulate')
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ action: 'step' });
+      assert.equal(adminCall.status, 200);
+      assert.equal(adminCall.body.ball.seq, 1);
+    });
+  });
+
+  describe('Score Calculation, Legal Balls & Predictions', () => {
+    it('Allows predictions before over starts, locks once over starts, and scores exact/adjacent buckets', async () => {
+      // Over 0 already started (seq 1). Over 1 (second over) has not started yet.
+      const lockedAttempt = await request(app)
+        .post('/api/matches/demo/predictions')
+        .set('Authorization', `Bearer ${fanToken}`)
+        .send({ innings: 1, over: 0, bucket: '6-10' });
+      assert.equal(lockedAttempt.status, 409);
+
+      const invalidBucket = await request(app)
+        .post('/api/matches/demo/predictions')
+        .set('Authorization', `Bearer ${fanToken}`)
+        .send({ innings: 1, over: 1, bucket: '99+' });
+      assert.equal(invalidBucket.status, 400);
+
+      // Fan 1 predicts 6-10 for over 1; Fan 2 predicts 11+ for over 1
+      const p1 = await request(app)
+        .post('/api/matches/demo/predictions')
+        .set('Authorization', `Bearer ${fanToken}`)
+        .send({ innings: 1, over: 1, bucket: '6-10' });
+      assert.equal(p1.status, 201);
+
+      const dup = await request(app)
+        .post('/api/matches/demo/predictions')
+        .set('Authorization', `Bearer ${fanToken}`)
+        .send({ innings: 1, over: 1, bucket: '0-5' });
+      assert.equal(dup.status, 409);
+
+      const p2 = await request(app)
+        .post('/api/matches/demo/predictions')
+        .set('Authorization', `Bearer ${fan2Token}`)
+        .send({ innings: 1, over: 1, bucket: '11+' });
+      assert.equal(p2.status, 201);
+
+      // Finish over 0 first (add enough legal deliveries to reach 6 legal balls)
+      let matchesRes = await request(app).get('/api/matches');
+      let legalSoFar = matchesRes.body.matches[0].score.legalBalls;
+      while (legalSoFar < 6) {
+        const res = await recordDelivery('demo', {
+          innings: 1,
+          batterName: 'V. Kohli',
+          bowlerName: 'M. Starc',
+          runs: { batter: 1, extras: 0, total: 1 },
+          extras: { type: 'none', runs: 0 },
+        });
+        legalSoFar = res.score.legalBalls;
+      }
+
+      // Now in over 1: bowl 1 wide (illegal -> does not increment legalBalls) + 6 legal balls totaling 8 runs (bucket 6-10)
+      const wideRes = await recordDelivery('demo', {
+        innings: 1,
+        batterName: 'R. Sharma',
+        bowlerName: 'P. Cummins',
+        runs: { batter: 0, extras: 1, total: 1 },
+        extras: { type: 'wide', runs: 1 },
+      });
+      assert.equal(wideRes.ball.isLegalDelivery, false);
+      assert.equal(wideRes.score.legalBalls, 6);
+      assert.equal(wideRes.score.overs, '1.0');
+
+      const runsSequence = [1, 4, 0, 2, 0, 0]; // 1 wide + 7 = 8 runs total in over 1
+      for (const r of runsSequence) {
+        await recordDelivery('demo', {
+          innings: 1,
+          batterName: 'R. Sharma',
+          bowlerName: 'P. Cummins',
+          runs: { batter: r, extras: 0, total: r },
+          extras: { type: 'none', runs: 0 },
+        });
+      }
+
+      // Wait briefly for async over scoring
+      await new Promise((r) => setTimeout(r, 150));
+
+      const lbRes = await request(app).get('/api/matches/demo/leaderboard');
+      assert.equal(lbRes.status, 200);
+      assert.equal(lbRes.body.leaderboard.length, 2);
+      // Fan 1 predicted 6-10 (exact -> 10 pts), Fan 2 predicted 11+ (adjacent -> 3 pts)
+      assert.equal(lbRes.body.leaderboard[0].name, 'Fan One');
+      assert.equal(lbRes.body.leaderboard[0].points, 10);
+      assert.equal(lbRes.body.leaderboard[1].name, 'Fan Two');
+      assert.equal(lbRes.body.leaderboard[1].points, 3);
+    });
+  });
+
+  describe('WebSocket Replay & Live Delivery', () => {
+    it('Replays balls with seq > since in ascending order and delivers live balls', async () => {
+      const received = [];
+      const ws = new WebSocket(`ws://localhost:${port}/ws?matchId=demo&since=5`);
+
+      await new Promise((resolve, reject) => {
+        ws.on('open', resolve);
+        ws.on('error', reject);
+      });
+
+      ws.on('message', (raw) => {
+        const msg = JSON.parse(raw.toString());
+        if (msg.type === 'ball') {
+          received.push(msg.seq);
+        }
+      });
+
+      await new Promise((r) => setTimeout(r, 150));
+      const countAfterReplay = received.length;
+      assert.ok(countAfterReplay > 0, 'Should replay missed balls with seq > 5');
+      assert.ok(received.every((seq) => seq > 5));
+
+      // Trigger one new live ball
+      await recordDelivery('demo', {
+        innings: 1,
+        batterName: 'V. Kohli',
+        bowlerName: 'A. Zampa',
+        runs: { batter: 6, extras: 0, total: 6 },
+        extras: { type: 'none', runs: 0 },
+      });
+
+      await new Promise((r) => setTimeout(r, 150));
+      assert.equal(received.length, countAfterReplay + 1);
+      // Verify strictly ascending order
+      for (let i = 1; i < received.length; i += 1) {
+        assert.ok(received[i] > received[i - 1]);
+      }
+
+      ws.close();
+    });
+  });
+
+  describe('Chat Moderation & Rate Limiting', () => {
+    it('Approves normal criticism, rejects abuse with HTTP 422, and enforces 5 msg / 10s rate limit', async () => {
+      chatRateLimiter.reset();
+
+      const okCriticism = await request(app)
+        .post('/api/matches/demo/chat')
+        .set('Authorization', `Bearer ${fanToken}`)
+        .send({ text: 'Terrible bowling in this over!' });
+      assert.equal(okCriticism.status, 201);
+      assert.equal(okCriticism.body.message.text, 'Terrible bowling in this over!');
+
+      const abusive = await request(app)
+        .post('/api/matches/demo/chat')
+        .set('Authorization', `Bearer ${fanToken}`)
+        .send({ text: 'Tu chutiya hai madarchod' });
+      assert.equal(abusive.status, 422);
+      assert.equal(abusive.body.error.code, 'MESSAGE_REJECTED');
+
+      const savedAbusive = await ChatMessage.findOne({
+        text: 'Tu chutiya hai madarchod',
+      });
+      assert.equal(savedAbusive, null);
+
+      // Already sent 2 requests (1 approved + 1 rejected); send 3 more to hit 5, then 6th should 429
+      for (let i = 0; i < 3; i += 1) {
+        const res = await request(app)
+          .post('/api/matches/demo/chat')
+          .set('Authorization', `Bearer ${fanToken}`)
+          .send({ text: `Nice shot ${i}` });
+        assert.equal(res.status, 201);
+      }
+
+      const rateLimited = await request(app)
+        .post('/api/matches/demo/chat')
+        .set('Authorization', `Bearer ${fanToken}`)
+        .send({ text: 'Sixth message too fast' });
+      assert.equal(rateLimited.status, 429);
+    });
+  });
+
+  describe('Ask the Match Grounding', () => {
+    it('Answers supported match questions from DB facts and refuses unsupported questions', async () => {
+      const supported = await request(app)
+        .post('/api/matches/demo/ask')
+        .set('Authorization', `Bearer ${fanToken}`)
+        .send({ question: 'Who is the top scorer?' });
+      assert.equal(supported.status, 200);
+      assert.ok(supported.body.answer.includes('top scorer'));
+
+      const unsupported = await request(app)
+        .post('/api/matches/demo/ask')
+        .set('Authorization', `Bearer ${fanToken}`)
+        .send({ question: 'Who will win the World Cup next year?' });
+      assert.equal(unsupported.status, 200);
+      assert.match(unsupported.body.answer, /does not contain enough information/i);
+    });
+  });
+});

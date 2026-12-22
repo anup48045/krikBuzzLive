@@ -1,0 +1,323 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { WS_BASE_URL } from '@/services/api';
+import { getMatchBalls, getMatches } from '@/services/match.service';
+import {
+  appendChatMessageIdempotent,
+  applyCommentaryToBalls,
+  mergeBallsIdempotent,
+} from '@/store/matchStore';
+import { computeScoreFromBalls } from '@/utils/formatScore';
+
+const MAX_BACKOFF_MS = 30000;
+
+/**
+ * Connects to a match via REST bootstrap + WebSocket with sequence-based replay,
+ * gap recovery, exponential backoff with jitter, and Live/Reconnecting/Offline status.
+ */
+export function useMatchSocket(matchId) {
+  const [match, setMatch] = useState(null);
+  const [balls, setBalls] = useState([]);
+  const [chatMessages, setChatMessages] = useState([]);
+  const [connectionState, setConnectionState] = useState('reconnecting'); // 'live' | 'reconnecting' | 'offline'
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [lastScoredSeq, setLastScoredSeq] = useState(0);
+
+  const lastSeqRef = useRef(0);
+  const socketRef = useRef(null);
+  const reconnectTimerRef = useRef(null);
+  const attemptRef = useRef(0);
+  const reconcilingRef = useRef(false);
+  const unmountedRef = useRef(false);
+
+  const reconcileGap = useCallback(
+    async (fromSeq) => {
+      if (reconcilingRef.current || !matchId) return;
+      reconcilingRef.current = true;
+      try {
+        const missed = await getMatchBalls(matchId, fromSeq);
+        if (unmountedRef.current || !Array.isArray(missed) || missed.length === 0) return;
+        setBalls((prev) => {
+          const merged = mergeBallsIdempotent(prev, missed);
+          const highest = merged.length > 0 ? merged[merged.length - 1].seq : lastSeqRef.current;
+          if (highest > lastSeqRef.current) {
+            lastSeqRef.current = highest;
+          }
+          return merged;
+        });
+      } catch {
+        // Gap recovery will be retried on next reconnect or event if needed
+      } finally {
+        reconcilingRef.current = false;
+      }
+    },
+    [matchId]
+  );
+
+  const connectSocket = useCallback(() => {
+    if (!matchId || unmountedRef.current) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      setConnectionState('offline');
+      return;
+    }
+
+    if (socketRef.current) {
+      try {
+        socketRef.current.close();
+      } catch {
+        // ignore
+      }
+    }
+
+    setConnectionState('reconnecting');
+
+    const wsUrl = `${WS_BASE_URL}/ws?matchId=${encodeURIComponent(matchId)}&since=${lastSeqRef.current}`;
+    let ws;
+    try {
+      ws = new WebSocket(wsUrl);
+    } catch {
+      setConnectionState('offline');
+      return;
+    }
+    socketRef.current = ws;
+
+    ws.onopen = () => {
+      if (unmountedRef.current) return;
+      attemptRef.current = 0;
+      setConnectionState('live');
+    };
+
+    ws.onmessage = (event) => {
+      if (unmountedRef.current) return;
+      let payload;
+      try {
+        payload = JSON.parse(event.data);
+      } catch {
+        return;
+      }
+
+      if (!payload || !payload.type) return;
+
+      if (payload.type === 'ball') {
+        const incomingSeq = payload.seq;
+        if (typeof incomingSeq !== 'number') return;
+
+        // Ignore duplicate events
+        if (incomingSeq <= lastSeqRef.current) {
+          return;
+        }
+
+        // Detect sequence gap (next expected is lastSeq + 1)
+        const expectedSeq = lastSeqRef.current + 1;
+        if (lastSeqRef.current > 0 && incomingSeq > expectedSeq) {
+          reconcileGap(lastSeqRef.current);
+        }
+
+        setBalls((prev) => mergeBallsIdempotent(prev, [payload]));
+        if (payload.score) {
+          setMatch((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  currentInnings: payload.innings ?? prev.currentInnings,
+                  score: payload.score,
+                }
+              : prev
+          );
+        }
+        // Update lastSeq only after processing the ball
+        lastSeqRef.current = Math.max(lastSeqRef.current, incomingSeq);
+        return;
+      }
+
+      if (payload.type === 'match_reset') {
+        if (payload.isNewMatchCycle) {
+          setBalls([]);
+        }
+        setMatch((prev) =>
+          prev
+            ? {
+                ...prev,
+                currentInnings: payload.currentInnings ?? 1,
+                battingTeam: payload.battingTeam ?? prev.battingTeam,
+                bowlingTeam: payload.bowlingTeam ?? prev.bowlingTeam,
+                score: payload.score ?? {
+                  runs: 0,
+                  wickets: 0,
+                  legalBalls: 0,
+                  overs: '0.0',
+                  runRate: 0,
+                },
+              }
+            : prev
+        );
+        return;
+      }
+
+      if (payload.type === 'commentary') {
+        setBalls((prev) => applyCommentaryToBalls(prev, payload.seq, payload.commentary));
+        return;
+      }
+
+      if (payload.type === 'chat' && payload.message) {
+        setChatMessages((prev) => appendChatMessageIdempotent(prev, payload.message));
+        return;
+      }
+
+      if (payload.type === 'prediction_scored' || payload.type === 'leaderboard_update') {
+        setLastScoredSeq((n) => n + 1);
+      }
+    };
+
+    ws.onclose = () => {
+      if (unmountedRef.current) return;
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        setConnectionState('offline');
+        return;
+      }
+
+      setConnectionState('reconnecting');
+      const attempt = attemptRef.current;
+      attemptRef.current = attempt + 1;
+      const baseDelay = Math.min(MAX_BACKOFF_MS, 1000 * Math.pow(2, attempt));
+      const jitter = Math.floor(Math.random() * 500);
+
+      reconnectTimerRef.current = setTimeout(() => {
+        connectSocket();
+      }, baseDelay + jitter);
+    };
+
+    ws.onerror = () => {
+      // onclose will handle scheduling reconnect
+    };
+  }, [matchId, reconcileGap]);
+
+  const bootstrap = useCallback(async () => {
+    if (!matchId) return;
+    setLoading(true);
+    setError(null);
+
+    try {
+      const [matchesList, initialBalls] = await Promise.all([
+        getMatches(),
+        getMatchBalls(matchId, 0),
+      ]);
+
+      if (unmountedRef.current) return;
+
+      const foundMatch =
+        matchesList.find((m) => m.id === matchId || m.matchKey === matchId) || null;
+      setMatch(foundMatch);
+
+      const sorted = mergeBallsIdempotent([], initialBalls);
+      setBalls(sorted);
+
+      if (sorted.length > 0) {
+        lastSeqRef.current = sorted[sorted.length - 1].seq;
+      } else {
+        lastSeqRef.current = 0;
+      }
+
+      setLoading(false);
+      connectSocket();
+    } catch (err) {
+      if (unmountedRef.current) return;
+      setError(err?.message || 'Failed to load match data.');
+      setLoading(false);
+      setConnectionState(
+        typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'reconnecting'
+      );
+    }
+  }, [matchId, connectSocket]);
+
+  useEffect(() => {
+    unmountedRef.current = false;
+    lastSeqRef.current = 0;
+    bootstrap();
+
+    const handleOnline = () => {
+      attemptRef.current = 0;
+      connectSocket();
+    };
+    const handleOffline = () => {
+      setConnectionState('offline');
+      if (reconnectTimerRef.current) {
+        clearTimeout(reconnectTimerRef.current);
+      }
+    };
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+
+    return () => {
+      unmountedRef.current = true;
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+      if (reconnectTimerRef.current) {
+        clearTimeout(reconnectTimerRef.current);
+      }
+      if (socketRef.current) {
+        try {
+          socketRef.current.close();
+        } catch {
+          // ignore
+        }
+      }
+    };
+  }, [bootstrap, connectSocket]);
+
+  const addApprovedChatMessage = useCallback((message) => {
+    setChatMessages((prev) => appendChatMessageIdempotent(prev, message));
+  }, []);
+
+  const currentInnings = useMemo(() => {
+    if (match?.currentInnings) {
+      return match.currentInnings;
+    }
+    if (balls.length > 0) {
+      return balls[balls.length - 1].innings || 1;
+    }
+    return 1;
+  }, [balls, match]);
+
+  const liveScore = useMemo(() => {
+    if (match?.score) {
+      return {
+        runs: match.score.runs ?? 0,
+        wickets: match.score.wickets ?? 0,
+        overs: match.score.overs ?? '0.0',
+        runRate: match.score.runRate ?? 0,
+        legalBalls: match.score.legalBalls ?? 0,
+      };
+    }
+    if (match?.currentScore) {
+      return match.currentScore;
+    }
+    if (balls.length > 0) {
+      return computeScoreFromBalls(balls, currentInnings);
+    }
+    return { runs: 0, wickets: 0, overs: '0.0', runRate: 0, legalBalls: 0 };
+  }, [balls, currentInnings, match]);
+
+  // Detect over completion to trigger leaderboard refresh
+  const completedOversCount = useMemo(() => {
+    return Math.floor((liveScore.legalBalls || 0) / 6);
+  }, [liveScore.legalBalls]);
+
+  return {
+    match,
+    balls,
+    chatMessages,
+    connectionState,
+    loading,
+    error,
+    liveScore,
+    currentInnings,
+    completedOversCount,
+    lastScoredSeq,
+    retryBootstrap: bootstrap,
+    addApprovedChatMessage,
+  };
+}

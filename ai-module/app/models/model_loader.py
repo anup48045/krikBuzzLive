@@ -1,0 +1,47 @@
+import os
+from functools import lru_cache
+from typing import Optional, Any
+
+
+class Settings:
+    def __init__(self) -> None:
+        self.ai_port = int(os.getenv("AI_PORT", "8000"))
+        self.llm_provider = os.getenv("LLM_PROVIDER", "deterministic").lower()
+        self.llm_api_key = os.getenv("LLM_API_KEY", "")
+        self.llm_model = os.getenv("LLM_MODEL", "gpt-4o-mini")
+        self.moderation_model = os.getenv(
+            "MODERATION_MODEL", "darelphilip/hinglish-toxicity-classifier"
+        )
+        raw_threshold = os.getenv("MODERATION_THRESHOLD", "0.70")
+        try:
+            self.moderation_threshold = float(raw_threshold)
+        except ValueError:
+            self.moderation_threshold = 0.70
+        self.enable_hf_model = os.getenv("ENABLE_HF_MODEL", "false").lower() == "true"
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    return Settings()
+
+
+@lru_cache(maxsize=1)
+def load_moderation_pipeline() -> Optional[Any]:
+    """
+    Optionally load a HuggingFace Hinglish toxicity classifier when ENABLE_HF_MODEL=true.
+    Falls back to None so the service starts fast and remains functional offline.
+    """
+    settings = get_settings()
+    if not settings.enable_hf_model:
+        return None
+
+    try:
+        from transformers import pipeline  # type: ignore
+
+        return pipeline(
+            "text-classification",
+            model=settings.moderation_model,
+            top_k=None,
+        )
+    except Exception:
+        return None
