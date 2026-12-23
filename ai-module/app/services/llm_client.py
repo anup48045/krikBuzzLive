@@ -42,6 +42,32 @@ def get_chat_model(timeout_seconds: float = 2.5) -> Optional[BaseChatModel]:
             max_retries=0,
         )
 
+    if provider == "groq":
+        from langchain_openai import ChatOpenAI
+
+        return ChatOpenAI(
+            model=settings.llm_model or "llama-3.1-8b-instant",
+            api_key=api_key,
+            base_url="https://api.groq.com/openai/v1",
+            temperature=0.2,
+            max_tokens=80,
+            timeout=timeout_seconds,
+            max_retries=0,
+        )
+
+    if provider == "openrouter":
+        from langchain_openai import ChatOpenAI
+
+        return ChatOpenAI(
+            model=settings.llm_model or "openai/gpt-4o-mini",
+            api_key=api_key,
+            base_url="https://openrouter.ai/api/v1",
+            temperature=0.2,
+            max_tokens=80,
+            timeout=timeout_seconds,
+            max_retries=0,
+        )
+
     return None
 
 
