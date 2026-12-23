@@ -53,8 +53,8 @@ export default function Header() {
                   key={link.href}
                   href={link.href}
                   className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${isActive
-                      ? 'bg-emerald-500/15 text-emerald-300'
-                      : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                    ? 'bg-emerald-500/15 text-emerald-300'
+                    : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                     }`}
                 >
                   {link.href === '/admin' && (
@@ -72,8 +72,8 @@ export default function Header() {
           <div className="flex items-center gap-2">
             {isAuthenticated ? (
               <div className="flex items-center gap-2">
-                <span className="hidden items-center gap-1.5 rounded-full border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 sm:inline-flex">
-                  <User className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+                <span className="hidden items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-3 text-xs font-medium text-slate-200 sm:inline-flex">
+                  <User className="h-4 w-3.5 text-emerald-400" aria-hidden="true" />
                   <span className="max-w-[120px] truncate">{user?.name}</span>
                   {isAdmin && (
                     <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold uppercase text-amber-300">
