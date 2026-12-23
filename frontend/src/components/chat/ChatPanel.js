@@ -138,7 +138,7 @@ export default function ChatPanel({
   return (
     <section
       aria-labelledby="chat-heading"
-      className="flex h-[440px] flex-col rounded-2xl border border-slate-800 bg-[#111827] lg:h-full"
+      className="flex h-[clamp(280px,calc(100dvh-430px),440px)] flex-col rounded-2xl border border-slate-800 bg-[#111827] lg:h-full"
     >
       <div className="flex items-center justify-between gap-2 border-b border-slate-800 px-4 py-3">
         <div className="flex items-center gap-2">
@@ -216,7 +216,7 @@ export default function ChatPanel({
         )}
       </div>
 
-      <div className="border-t border-slate-800 p-3.5">
+      <div className="sticky bottom-[56px] z-20 rounded-b-2xl border-t border-slate-800 bg-[#111827]/95 p-3.5 backdrop-blur lg:static lg:bg-transparent lg:backdrop-blur-none">
         {feedback && (
           <div
             role="alert"

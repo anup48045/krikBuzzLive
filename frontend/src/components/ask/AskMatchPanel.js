@@ -53,7 +53,7 @@ export default function AskMatchPanel({ matchId }) {
   return (
     <section
       aria-labelledby="ask-match-heading"
-      className="flex h-full flex-col rounded-2xl border border-slate-800 bg-[#111827] p-4 sm:p-5"
+      className="flex h-[clamp(280px,calc(100dvh-430px),440px)] flex-col rounded-2xl border border-slate-800 bg-[#111827] p-4 sm:p-5 lg:h-full"
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
@@ -114,7 +114,7 @@ export default function AskMatchPanel({ matchId }) {
             )}
           </div>
 
-          <div className="mt-auto space-y-2.5 border-t border-slate-800 pt-3">
+          <div className="sticky bottom-[56px] z-20 mt-auto space-y-2.5 rounded-b-2xl border-t border-slate-800 bg-[#111827]/95 pt-3 backdrop-blur lg:static lg:bg-transparent lg:backdrop-blur-none">
             {error && (
               <div
                 role="alert"
