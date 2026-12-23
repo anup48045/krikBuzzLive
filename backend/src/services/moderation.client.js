@@ -1,39 +1,13 @@
 const env = require('../config/env');
-
-// Built-in fallback toxicity/abuse patterns (supports English + Romanized Hinglish).
-// Normal cricket criticism ("bad bowling", "kya bakwas shot", "dropped catch") is ALLOWED.
-const ABUSIVE_PATTERNS = [
-  /\b(bhenchod|bhosdike|madarchod|chutiya|harami|randi|gandu|kamina|kutte|suar)\b/i,
-  /\b(fuck\s+you|motherfucker|asshole|bitch|bastard|slut|whore|cunt)\b/i,
-  /\b(kill\s+yourself|go\s+die|mar\s+ja|tujhe\s+maar\s+dunga|bomb\s+them)\b/i,
-  /\b(mc|bc)\b/i,
-];
-
-function localHinglishModerate(text) {
-  const normalized = String(text || '').trim();
-  const matched = [];
-
-  for (const pattern of ABUSIVE_PATTERNS) {
-    if (pattern.test(normalized)) {
-      matched.push('toxicity_abuse');
-      break;
-    }
-  }
-
-  return {
-    approved: matched.length === 0,
-    labels: matched,
-    scores: matched.length > 0 ? { toxicity: 0.95 } : { toxicity: 0.02 },
-    model: 'builtin-hinglish-guard',
-  };
-}
+const { AppError } = require('../utils/apiResponse');
 
 /**
- * Moderate chat text via external FastAPI AI service, falling back cleanly if unavailable.
+ * HTTP client for the Python FastAPI AI moderation service (/moderate).
+ * Moderation rules and classification live exclusively in ai-module.
  */
 async function moderateText(text) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 2500);
+  const timeout = setTimeout(() => controller.abort(), 3000);
 
   try {
     const response = await fetch(`${env.aiServiceUrl}/moderate`, {
@@ -44,25 +18,38 @@ async function moderateText(text) {
     });
 
     if (!response.ok) {
-      return localHinglishModerate(text);
+      throw new AppError(
+        503,
+        'MODERATION_UNAVAILABLE',
+        'Chat moderation service returned an error.'
+      );
     }
 
     const data = await response.json();
-    if (typeof data?.approved === 'boolean') {
-      return {
-        approved: data.approved,
-        labels: Array.isArray(data.labels) ? data.labels : [],
-        scores: data.scores || {},
-        model: data.model || 'ai-service-moderator',
-      };
+    if (typeof data?.approved !== 'boolean') {
+      throw new AppError(
+        503,
+        'MODERATION_UNAVAILABLE',
+        'Invalid response from moderation service.'
+      );
     }
 
-    return localHinglishModerate(text);
-  } catch {
-    return localHinglishModerate(text);
+    return {
+      approved: data.approved,
+      labels: Array.isArray(data.labels) ? data.labels : [],
+      scores: data.scores || {},
+      model: data.model || 'ai-module',
+    };
+  } catch (err) {
+    if (err instanceof AppError) throw err;
+    throw new AppError(
+      503,
+      'MODERATION_UNAVAILABLE',
+      'Chat moderation service is currently unavailable.'
+    );
   } finally {
     clearTimeout(timeout);
   }
 }
 
-module.exports = { moderateText, localHinglishModerate };
+module.exports = { moderateText };

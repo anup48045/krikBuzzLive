@@ -32,9 +32,9 @@ function classifyQuestion(question) {
   return 'unsupported';
 }
 
-async function phraseWithAI(question, facts, fallbackAnswer) {
+async function callAskAIService(question, facts) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 3000);
+  const timeout = setTimeout(() => controller.abort(), 4000);
 
   try {
     const response = await fetch(`${env.aiServiceUrl}/ask`, {
@@ -43,21 +43,31 @@ async function phraseWithAI(question, facts, fallbackAnswer) {
       body: JSON.stringify({ question, facts }),
       signal: controller.signal,
     });
-    if (response.ok) {
-      const data = await response.json();
-      if (typeof data?.answer === 'string' && data.answer.trim()) {
-        return data.answer.trim();
-      }
+
+    if (!response.ok) {
+      throw new AppError(503, 'AI_SERVICE_UNAVAILABLE', 'Ask the Match AI service returned an error.');
     }
-  } catch {
-    // Use deterministic grounded answer
+
+    const data = await response.json();
+    if (typeof data?.answer === 'string' && data.answer.trim()) {
+      return data.answer.trim();
+    }
+    return UNSUPPORTED_ANSWER;
+  } catch (err) {
+    if (err instanceof AppError) throw err;
+    throw new AppError(
+      503,
+      'AI_SERVICE_UNAVAILABLE',
+      'Ask the Match AI service is currently unavailable.'
+    );
   } finally {
     clearTimeout(timeout);
   }
-
-  return fallbackAnswer;
 }
 
+/**
+ * Query MongoDB for authoritative match facts, then delegate phrasing to ai-module (/ask).
+ */
 async function answerMatchQuestion(matchKey, rawQuestion) {
   const question = typeof rawQuestion === 'string' ? rawQuestion.trim() : '';
   if (!question) {
@@ -90,55 +100,30 @@ async function answerMatchQuestion(matchKey, rawQuestion) {
     runRate: 0,
   };
 
+  let facts = null;
+
   if (queryType === 'team_total') {
-    const fallback = `${match.battingTeam || match.teamA?.name || 'The batting team'} is ${score.runs}/${score.wickets} in ${score.overs} overs (run rate ${score.runRate}).`;
-    return {
-      answer: await phraseWithAI(question, { teamTotal: score, battingTeam: match.battingTeam }, fallback),
+    facts = { teamTotal: score, battingTeam: match.battingTeam };
+  } else if (queryType === 'wickets') {
+    facts = { wickets: score.wickets, overs: score.overs };
+  } else if (queryType === 'run_rate') {
+    facts = { runRate: score.runRate, runs: score.runs, overs: score.overs };
+  } else if (queryType === 'current_over') {
+    facts = {
+      currentOver: Math.floor((score.legalBalls || 0) / 6) + 1,
+      overs: score.overs,
     };
-  }
-
-  if (queryType === 'wickets') {
-    const fallback = `${score.wickets} ${score.wickets === 1 ? 'wicket has' : 'wickets have'} fallen so far in innings ${match.currentInnings} (${score.overs} overs).`;
-    return {
-      answer: await phraseWithAI(question, { wickets: score.wickets, overs: score.overs }, fallback),
-    };
-  }
-
-  if (queryType === 'run_rate') {
-    const fallback = `The current run rate is ${score.runRate} runs per over (${score.runs} runs in ${score.overs} overs).`;
-    return {
-      answer: await phraseWithAI(question, { runRate: score.runRate, runs: score.runs, overs: score.overs }, fallback),
-    };
-  }
-
-  if (queryType === 'current_over') {
-    const currentOverNum = Math.floor((score.legalBalls || 0) / 6) + 1;
-    const fallback = `The match is currently in over ${currentOverNum} (${score.overs} overs bowled).`;
-    return {
-      answer: await phraseWithAI(question, { currentOver: currentOverNum, overs: score.overs }, fallback),
-    };
-  }
-
-  if (balls.length === 0) {
-    return { answer: UNSUPPORTED_ANSWER };
-  }
-
-  if (queryType === 'top_scorer') {
+  } else if (balls.length > 0 && queryType === 'top_scorer') {
     const runsByBatter = new Map();
     for (const b of balls) {
       const name = b.batterName || 'Unknown';
       runsByBatter.set(name, (runsByBatter.get(name) || 0) + (b?.runs?.batter ?? 0));
     }
     const sorted = Array.from(runsByBatter.entries()).sort((a, b) => b[1] - a[1]);
-    if (sorted.length === 0) return { answer: UNSUPPORTED_ANSWER };
-    const [topName, topRuns] = sorted[0];
-    const fallback = `${topName} is the top scorer in the current innings with ${topRuns} runs.`;
-    return {
-      answer: await phraseWithAI(question, { topScorer: { name: topName, runs: topRuns } }, fallback),
-    };
-  }
-
-  if (queryType === 'top_bowler') {
+    if (sorted.length > 0) {
+      facts = { topScorer: { name: sorted[0][0], runs: sorted[0][1] } };
+    }
+  } else if (balls.length > 0 && queryType === 'top_bowler') {
     const wicketsByBowler = new Map();
     for (const b of balls) {
       if (!b.isWicket) continue;
@@ -146,25 +131,19 @@ async function answerMatchQuestion(matchKey, rawQuestion) {
       wicketsByBowler.set(name, (wicketsByBowler.get(name) || 0) + 1);
     }
     const sorted = Array.from(wicketsByBowler.entries()).sort((a, b) => b[1] - a[1]);
-    if (sorted.length === 0) {
-      return { answer: 'No wickets have been taken by any bowler in the current innings yet.' };
+    if (sorted.length > 0) {
+      facts = { topBowler: { name: sorted[0][0], wickets: sorted[0][1] } };
     }
-    const [topName, topWickets] = sorted[0];
-    const fallback = `${topName} leads the bowling with ${topWickets} ${topWickets === 1 ? 'wicket' : 'wickets'}.`;
-    return {
-      answer: await phraseWithAI(question, { topBowler: { name: topName, wickets: topWickets } }, fallback),
-    };
+  } else if (balls.length > 0 && queryType === 'recent_balls') {
+    facts = { latestBall: balls[balls.length - 1] };
   }
 
-  if (queryType === 'recent_balls') {
-    const last = balls[balls.length - 1];
-    const fallback = `The latest delivery (over ${last.over + 1}.${last.ballInOver}) was bowled by ${last.bowlerName} to ${last.batterName} for ${last.runs?.total ?? 0} runs${last.isWicket ? ' (WICKET)' : ''}.`;
-    return {
-      answer: await phraseWithAI(question, { latestBall: last }, fallback),
-    };
+  if (!facts) {
+    return { answer: UNSUPPORTED_ANSWER };
   }
 
-  return { answer: UNSUPPORTED_ANSWER };
+  const answer = await callAskAIService(question, facts);
+  return { answer };
 }
 
 module.exports = { answerMatchQuestion, UNSUPPORTED_ANSWER };

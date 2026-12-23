@@ -21,9 +21,56 @@ let port;
 let fanToken;
 let fan2Token;
 let adminToken;
+let originalFetch;
+
+function mockAIServiceFetch() {
+  originalFetch = global.fetch;
+  global.fetch = async (url, options = {}) => {
+    const target = String(url);
+    const body = options.body ? JSON.parse(options.body) : {};
+
+    if (target.endsWith('/moderate')) {
+      const text = String(body.text || '');
+      const abusive = /(chutiya|madarchod|bhosdike|bsdk|fuck you)/i.test(text);
+      return new Response(
+        JSON.stringify({
+          approved: !abusive,
+          labels: abusive ? ['profanity_harassment'] : [],
+          scores: { toxicity: abusive ? 0.95 : 0.02 },
+          model: 'mock-ai-module',
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
+    if (target.endsWith('/commentary')) {
+      return new Response(
+        JSON.stringify({
+          commentary: `${body.batterName || 'Batter'} plays ${body.bowlerName || 'Bowler'}.`,
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
+    if (target.endsWith('/ask')) {
+      const facts = body.facts || {};
+      let answer = 'The stored match data does not contain enough information to answer that question.';
+      if (facts.topScorer) {
+        answer = `${facts.topScorer.name} is the top scorer with ${facts.topScorer.runs} runs.`;
+      }
+      return new Response(JSON.stringify({ answer }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    }
+
+    return originalFetch(url, options);
+  };
+}
 
 describe('Krikbuzz Live MVP Backend Acceptance Tests', () => {
   before(async () => {
+    mockAIServiceFetch();
     mongoServer = await MongoMemoryServer.create();
     await connectDB(mongoServer.getUri());
     await demoSimulator.ensureDemoMatch();
@@ -48,6 +95,7 @@ describe('Krikbuzz Live MVP Backend Acceptance Tests', () => {
   });
 
   after(async () => {
+    if (originalFetch) global.fetch = originalFetch;
     demoSimulator.pause();
     await new Promise((resolve) => httpServer.close(resolve));
     await disconnectDB();
