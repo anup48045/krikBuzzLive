@@ -20,6 +20,19 @@ export async function login({ email, password }) {
   return data;
 }
 
+export async function getProfile() {
+  return apiRequest('/api/auth/me');
+}
+
+export async function updateProfile(payload) {
+  const data = await apiRequest('/api/auth/profile', {
+    method: 'PATCH',
+    body: payload,
+  });
+  saveAuth(data);
+  return data;
+}
+
 export function saveAuth(authData) {
   if (typeof window === 'undefined' || !authData?.token || !authData?.user) return;
   window.localStorage.setItem(

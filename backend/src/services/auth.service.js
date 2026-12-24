@@ -84,4 +84,97 @@ async function login({ email, password }) {
   };
 }
 
-module.exports = { signup, login, signToken };
+async function getProfile(userId) {
+  const user = await User.findById(userId);
+  if (!user) {
+    throw new AppError(404, 'USER_NOT_FOUND', 'User account not found.');
+  }
+  return { user: user.toPublicJSON() };
+}
+
+async function updateProfile(userId, { name, email, currentPassword, newPassword }) {
+  const user = await User.findById(userId).select('+passwordHash');
+  if (!user) {
+    throw new AppError(404, 'USER_NOT_FOUND', 'User account not found.');
+  }
+
+  let changed = false;
+
+  if (name !== undefined) {
+    const trimmedName = typeof name === 'string' ? name.trim() : '';
+    if (!trimmedName || trimmedName.length > 80) {
+      throw new AppError(
+        400,
+        'VALIDATION_ERROR',
+        'Name must be between 1 and 80 characters.'
+      );
+    }
+    if (trimmedName !== user.name) {
+      user.name = trimmedName;
+      changed = true;
+    }
+  }
+
+  const normalizedEmail =
+    email !== undefined && typeof email === 'string'
+      ? email.trim().toLowerCase()
+      : undefined;
+  const emailChanging =
+    normalizedEmail !== undefined && normalizedEmail !== user.email;
+  const passwordChanging =
+    typeof newPassword === 'string' && newPassword.length > 0;
+
+  // Require current password when changing sensitive credentials (email or password)
+  if (emailChanging || passwordChanging) {
+    if (typeof currentPassword !== 'string' || !currentPassword) {
+      throw new AppError(
+        400,
+        'VALIDATION_ERROR',
+        'Current password is required to update email or password.'
+      );
+    }
+    const valid = await bcrypt.compare(currentPassword, user.passwordHash);
+    if (!valid) {
+      throw new AppError(401, 'INVALID_CREDENTIALS', 'Current password is incorrect.');
+    }
+  }
+
+  if (emailChanging) {
+    if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      throw new AppError(400, 'VALIDATION_ERROR', 'A valid email address is required.');
+    }
+    const duplicate = await User.findOne({
+      email: normalizedEmail,
+      _id: { $ne: user._id },
+    }).lean();
+    if (duplicate) {
+      throw new AppError(409, 'EMAIL_EXISTS', 'An account with this email already exists.');
+    }
+    user.email = normalizedEmail;
+    changed = true;
+  }
+
+  if (passwordChanging) {
+    if (newPassword.length < 6) {
+      throw new AppError(
+        400,
+        'VALIDATION_ERROR',
+        'New password must be at least 6 characters long.'
+      );
+    }
+    user.passwordHash = await bcrypt.hash(newPassword, SALT_ROUNDS);
+    changed = true;
+  }
+
+  if (changed) {
+    await user.save();
+  }
+
+  const token = signToken(user);
+  return {
+    token,
+    user: user.toPublicJSON(),
+  };
+}
+
+module.exports = { signup, login, signToken, getProfile, updateProfile };

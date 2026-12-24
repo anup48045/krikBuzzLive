@@ -173,6 +173,50 @@ describe('Krikbuzz Live MVP Backend Acceptance Tests', () => {
       assert.equal(adminCall.status, 200);
       assert.equal(adminCall.body.ball.seq, 1);
     });
+
+    it('Allows fan and admin to view and update their profile credentials safely', async () => {
+      const meRes = await request(app)
+        .get('/api/auth/me')
+        .set('Authorization', `Bearer ${fanToken}`);
+      assert.equal(meRes.status, 200);
+      assert.equal(meRes.body.user.email, 'fan1@test.local');
+
+      // Wrong current password rejected when changing password
+      const badPass = await request(app)
+        .patch('/api/auth/profile')
+        .set('Authorization', `Bearer ${fanToken}`)
+        .send({ currentPassword: 'wrong', newPassword: 'newpassword123' });
+      assert.equal(badPass.status, 401);
+
+      // Update name + password with valid current password (role escalation ignored)
+      const updateRes = await request(app)
+        .patch('/api/auth/profile')
+        .set('Authorization', `Bearer ${fanToken}`)
+        .send({
+          name: 'Fan One Updated',
+          currentPassword: 'password123',
+          newPassword: 'newpassword123',
+          role: 'admin',
+        });
+      assert.equal(updateRes.status, 200);
+      assert.equal(updateRes.body.user.name, 'Fan One Updated');
+      assert.equal(updateRes.body.user.role, 'fan');
+      fanToken = updateRes.body.token;
+
+      // Verify login works with new password
+      const relogin = await request(app).post('/api/auth/login').send({
+        email: 'fan1@test.local',
+        password: 'newpassword123',
+      });
+      assert.equal(relogin.status, 200);
+
+      // Restore original name for downstream leaderboard assertion
+      const restoreName = await request(app)
+        .patch('/api/auth/profile')
+        .set('Authorization', `Bearer ${fanToken}`)
+        .send({ name: 'Fan One' });
+      assert.equal(restoreName.status, 200);
+    });
   });
 
   describe('Score Calculation, Legal Balls & Predictions', () => {

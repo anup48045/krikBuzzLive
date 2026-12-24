@@ -117,7 +117,11 @@ export default function LoginPage() {
             )}
           </button>
         </form>
-
+        <div className="mt-4">
+          <p className='font-bold'>Demo Acoount Login</p>
+          <p>Admin: admin@krikbuzz.local / AdminPassword123!</p>
+          <p>Fan: aditya123@gmail.com/ fanpassword</p>
+        </div>
         <p className="mt-5 text-center text-sm text-slate-400">
           New to Krikbuzz Live?{' '}
           <Link

@@ -76,15 +76,14 @@ export default function Header() {
           <div className="flex items-center gap-2">
             {isAuthenticated ? (
               <div className="flex items-center gap-2">
-                <span className="hidden items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-3 text-xs font-medium text-slate-200 sm:inline-flex">
-                  <User className="h-4 w-3.5 text-sky-400" aria-hidden="true" />
-                  <span className="max-w-[120px] truncate">{user?.name}</span>
-                  {isAdmin && (
-                    <span className="rounded bg-indigo-500/20 px-1.5 py-0.5 text-[10px] font-bold uppercase text-indigo-300">
-                      Admin
-                    </span>
-                  )}
-                </span>
+                <Link
+                  href="/profile"
+                  aria-label="Open profile settings"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-2 text-xs font-medium text-slate-200 transition-colors hover:border-sky-500/50 hover:bg-slate-800 hover:text-white"
+                >
+                  <User className="h-4 w-4 text-sky-400" aria-hidden="true" />
+                  <span className="max-w-[110px] truncate">{user?.name}</span>
+                </Link>
                 <button
                   type="button"
                   onClick={logout}

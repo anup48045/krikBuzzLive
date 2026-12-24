@@ -7,6 +7,7 @@ import {
   getStoredAuth,
   login as loginApi,
   signup as signupApi,
+  updateProfile as updateProfileApi,
 } from '@/services/auth.service';
 
 const AuthContext = createContext(null);
@@ -56,6 +57,13 @@ export function AuthProvider({ children }) {
     setSessionExpired(false);
   }, []);
 
+  const updateProfile = useCallback(async (payload) => {
+    const data = await updateProfileApi(payload);
+    if (data?.user) setUser(data.user);
+    if (data?.token) setToken(data.token);
+    return data;
+  }, []);
+
   const dismissSessionExpired = useCallback(() => {
     setSessionExpired(false);
   }, []);
@@ -73,6 +81,7 @@ export function AuthProvider({ children }) {
         login,
         signup,
         logout,
+        updateProfile,
       }}
     >
       {children}

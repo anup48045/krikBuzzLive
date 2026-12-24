@@ -16,8 +16,8 @@ export default function BottomNav() {
     isAdmin
       ? { href: '/admin', label: 'Admin', Icon: Shield }
       : {
-          href: isAuthenticated ? '/match/demo' : '/login',
-          label: isAuthenticated ? 'Account' : 'Log in',
+          href: isAuthenticated ? '/profile' : '/login',
+          label: isAuthenticated ? 'Profile' : 'Log in',
           Icon: User,
         },
   ];
