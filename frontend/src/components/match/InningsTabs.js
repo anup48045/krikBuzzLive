@@ -24,8 +24,8 @@ export default function InningsTabs({
             onClick={() => onSelectInnings(inn)}
             className={`min-h-[44px] shrink-0 rounded-xl px-4 py-2 text-xs font-semibold transition-colors ${
               active
-                ? 'bg-emerald-500 text-slate-950'
-                : 'border border-slate-800 bg-[#111827] text-slate-300 hover:bg-slate-800'
+                ? 'bg-sky-500 text-white'
+                : 'border border-slate-800 bg-[#1c1e22] text-slate-300 hover:bg-slate-800'
             }`}
           >
             Innings {inn}

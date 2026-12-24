@@ -59,10 +59,10 @@ export default function BallFeed({
   if (loading) {
     return (
       <div
-        className="flex h-full min-h-[240px] flex-col items-center justify-center gap-2 rounded-2xl border border-slate-800 bg-[#111827] p-6 text-slate-400"
+        className="flex h-full min-h-[240px] flex-col items-center justify-center gap-2 rounded-2xl border border-slate-800 bg-[#1c1e22] p-6 text-slate-400"
         aria-label="Loading ball-by-ball feed"
       >
-        <Loader2 className="h-6 w-6 animate-spin text-emerald-400" aria-hidden="true" />
+        <Loader2 className="h-6 w-6 animate-spin text-sky-400" aria-hidden="true" />
         <p className="text-sm">Loading ball-by-ball feed...</p>
       </div>
     );
@@ -70,7 +70,7 @@ export default function BallFeed({
 
   if (groupedOvers.length === 0) {
     return (
-      <div className="flex h-full min-h-[240px] flex-col items-center justify-center rounded-2xl border border-slate-800 bg-[#111827] p-8 text-center">
+      <div className="flex h-full min-h-[240px] flex-col items-center justify-center rounded-2xl border border-slate-800 bg-[#1c1e22] p-8 text-center">
         <p className="text-sm font-medium text-slate-200">
           No deliveries recorded for Innings {selectedInnings} yet.
         </p>
@@ -82,21 +82,21 @@ export default function BallFeed({
   }
 
   return (
-    <div className="relative flex h-full flex-col rounded-2xl border border-slate-800 bg-[#111827]">
+    <div className="relative flex h-full flex-col rounded-2xl border border-slate-800 bg-[#1c1e22]">
       <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-slate-800 px-4">
         <div className="flex min-w-0 items-center gap-2.5">
           <h2 className="truncate text-sm font-semibold text-white">
             Ball-by-Ball Commentary
           </h2>
           {liveScore && (
-            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-bold tabular-nums text-emerald-300">
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-sky-500/30 bg-sky-500/10 px-2.5 py-1 text-xs font-bold tabular-nums text-sky-300">
               <span>
                 {liveScore.runs ?? 0}/{liveScore.wickets ?? 0}
               </span>
               <span className="font-medium text-slate-300">
                 ({liveScore.overs ?? '0.0'} ov)
               </span>
-              <span className="hidden font-medium text-emerald-400 sm:inline">
+              <span className="hidden font-medium text-sky-400 sm:inline">
                 • CRR {formatRunRate(liveScore.runRate ?? 0)}
               </span>
             </span>
@@ -107,7 +107,7 @@ export default function BallFeed({
           onClick={scrollToLatest}
           tabIndex={userScrolledDown ? 0 : -1}
           aria-hidden={!userScrolledDown}
-          className={`inline-flex h-9 shrink-0 items-center gap-1 rounded-lg bg-emerald-500/20 px-2.5 text-xs font-semibold text-emerald-300 transition-opacity hover:bg-emerald-500/30 ${
+          className={`inline-flex h-9 shrink-0 items-center gap-1 rounded-lg bg-sky-500/20 px-2.5 text-xs font-semibold text-sky-300 transition-opacity hover:bg-sky-500/30 ${
             userScrolledDown
               ? 'opacity-100'
               : 'pointer-events-none opacity-0'
@@ -126,7 +126,7 @@ export default function BallFeed({
         {groupedOvers.map((overGroup) => (
           <div key={overGroup.overIndex} className="space-y-2.5">
             <div className="sticky top-0 z-10 flex items-center justify-between rounded-lg border border-slate-800 bg-slate-900/95 px-3 py-1.5 text-xs font-semibold backdrop-blur">
-              <span className="text-emerald-300">
+              <span className="text-sky-300">
                 End / Over {overGroup.overNumber}
               </span>
               <span className="tabular-nums text-slate-300">

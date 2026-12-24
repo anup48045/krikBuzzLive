@@ -80,7 +80,7 @@ export default function MatchPage({ params }) {
         </div>
         <Link
           href={`/leaderboard/${encodeURIComponent(matchId)}`}
-          className="inline-flex items-center gap-1 font-medium text-amber-300 hover:text-amber-200"
+          className="inline-flex items-center gap-1 font-medium text-indigo-300 hover:text-indigo-200"
         >
           <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Full Leaderboard</span>
@@ -127,7 +127,7 @@ export default function MatchPage({ params }) {
       <div
         role="tablist"
         aria-label="Match sections"
-        className="grid grid-cols-5 gap-1 rounded-xl border border-slate-800 bg-[#111827] p-1 lg:hidden"
+        className="grid grid-cols-5 gap-1 rounded-xl border border-slate-800 bg-[#1c1e22] p-1 lg:hidden"
       >
         {MOBILE_TABS.map((tab) => {
           const active = mobileTab === tab.id;
@@ -140,7 +140,7 @@ export default function MatchPage({ params }) {
               aria-selected={active}
               onClick={() => setMobileTab(tab.id)}
               className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-lg px-1 py-1.5 text-[11px] font-semibold transition-colors ${active
-                ? 'bg-emerald-500 text-slate-950'
+                ? 'bg-sky-500 text-white'
                 : 'text-slate-300 hover:bg-slate-800'
                 }`}
             >
@@ -177,7 +177,7 @@ export default function MatchPage({ params }) {
           <div
             role="tablist"
             aria-label="Match tools"
-            className="hidden shrink-0 grid-cols-4 gap-1 rounded-xl border border-slate-800 bg-[#111827] p-1 lg:grid"
+            className="hidden shrink-0 grid-cols-4 gap-1 rounded-xl border border-slate-800 bg-[#1c1e22] p-1 lg:grid"
           >
             {MOBILE_TABS.filter((t) => t.id !== 'feed').map((tab) => {
               const active = desktopRightTab === tab.id;
@@ -190,7 +190,7 @@ export default function MatchPage({ params }) {
                   aria-selected={active}
                   onClick={() => setDesktopRightTab(tab.id)}
                   className={`flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold transition-colors ${active
-                    ? 'bg-emerald-500 text-slate-950'
+                    ? 'bg-sky-500 text-white'
                     : 'text-slate-300 hover:bg-slate-800'
                     }`}
                 >

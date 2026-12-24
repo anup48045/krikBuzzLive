@@ -33,7 +33,7 @@ export default function Scoreboard({
   return (
     <section
       aria-labelledby="scoreboard-heading"
-      className="rounded-2xl border border-slate-800 bg-gradient-to-br from-[#111827] to-[#162033] p-4 shadow-lg sm:p-6"
+      className="rounded-2xl border border-slate-800 bg-gradient-to-br from-[#1c1e22] to-[#162033] p-4 shadow-lg sm:p-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
@@ -44,7 +44,7 @@ export default function Scoreboard({
             Innings {currentInnings}
           </span>
           {currentInnings === 2 && typeof target === 'number' && (
-            <span className="rounded-md border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-xs font-bold tabular-nums text-amber-300">
+            <span className="rounded-md border border-indigo-500/40 bg-indigo-500/15 px-2 py-0.5 text-xs font-bold tabular-nums text-indigo-300">
               Target: {target}
               {runsNeeded > 0
                 ? ` • Need ${runsNeeded} off ${ballsRemaining} balls`
@@ -77,7 +77,7 @@ export default function Scoreboard({
           </div>
           <div className="flex flex-col text-sm">
             <span className="font-semibold text-slate-200">{overs} ov</span>
-            <span className="text-xs font-medium text-emerald-400">
+            <span className="text-xs font-medium text-sky-400">
               CRR {runRate}
             </span>
           </div>

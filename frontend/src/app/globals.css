@@ -1,15 +1,15 @@
 @import "tailwindcss";
 
 :root {
-  --bg-primary: #090e1a;
-  --bg-surface: #111827;
+  --bg-primary: #121316;
+  --bg-surface: #1c1e22;
   --bg-elevated: #1a2234;
   --border-subtle: #243047;
   --text-primary: #f8fafc;
   --text-secondary: #94a3b8;
-  --accent-live: #10b981;
+  --accent-live: #0ea5e9;
   --accent-wicket: #f43f5e;
-  --accent-boundary: #f59e0b;
+  --accent-boundary: #6366f1;
 }
 
 html,
@@ -25,7 +25,7 @@ body {
 
 /* Ensure visible keyboard focus indicators across all interactive elements */
 *:focus-visible {
-  outline: 2px solid #34d399;
+  outline: 2px solid #38bdf8;
   outline-offset: 2px;
 }
 

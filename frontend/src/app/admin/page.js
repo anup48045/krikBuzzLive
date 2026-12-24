@@ -27,19 +27,19 @@ const ACTIONS = [
     id: 'start',
     label: 'Start Simulator',
     Icon: Play,
-    style: 'bg-emerald-500 text-slate-950 hover:bg-emerald-400',
+    style: 'bg-sky-500 text-white hover:bg-sky-400',
   },
   {
     id: 'resume',
     label: 'Resume',
     Icon: Play,
-    style: 'border border-emerald-500/40 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25',
+    style: 'border border-sky-500/40 bg-sky-500/15 text-sky-200 hover:bg-sky-500/25',
   },
   {
     id: 'pause',
     label: 'Pause',
     Icon: Pause,
-    style: 'border border-amber-500/40 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25',
+    style: 'border border-indigo-500/40 bg-indigo-500/15 text-indigo-200 hover:bg-indigo-500/25',
   },
   {
     id: 'step',
@@ -138,9 +138,9 @@ export default function AdminPage() {
       <div className="mx-auto max-w-lg py-8">
         <div
           role="alert"
-          className="rounded-2xl border border-amber-500/40 bg-[#111827] p-6 text-center"
+          className="rounded-2xl border border-indigo-500/40 bg-[#1c1e22] p-6 text-center"
         >
-          <Shield className="mx-auto h-10 w-10 text-amber-400" aria-hidden="true" />
+          <Shield className="mx-auto h-10 w-10 text-indigo-400" aria-hidden="true" />
           <h1 className="mt-3 text-xl font-bold text-white">
             Admin Access Required
           </h1>
@@ -152,7 +152,7 @@ export default function AdminPage() {
             {!isAuthenticated && (
               <Link
                 href="/login"
-                className="inline-flex min-h-[44px] items-center rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400"
+                className="inline-flex min-h-[44px] items-center rounded-xl bg-sky-500 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-400"
               >
                 Log in
               </Link>
@@ -171,16 +171,16 @@ export default function AdminPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <div className="rounded-2xl border border-slate-800 bg-[#111827] p-6">
+      <div className="rounded-2xl border border-slate-800 bg-[#1c1e22] p-6">
         <div className="flex items-center gap-2.5">
-          <Shield className="h-6 w-6 text-emerald-400" aria-hidden="true" />
+          <Shield className="h-6 w-6 text-sky-400" aria-hidden="true" />
           <h1 className="text-2xl font-bold tracking-tight text-white">
             Admin Simulator Controls
           </h1>
         </div>
         <p className="mt-1.5 text-sm text-slate-400">
           Start, pause, resume, or manually trigger deliveries via{' '}
-          <code className="rounded bg-slate-800 px-1.5 py-0.5 text-xs text-emerald-300">
+          <code className="rounded bg-slate-800 px-1.5 py-0.5 text-xs text-sky-300">
             POST /api/matches/:id/simulate
           </code>
           .
@@ -199,7 +199,7 @@ export default function AdminPage() {
             value={matchId}
             onChange={(e) => setMatchId(e.target.value)}
             placeholder="demo"
-            className="min-h-[44px] w-full rounded-xl border border-slate-700 bg-slate-900/80 px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:border-emerald-400 focus:outline-none"
+            className="min-h-[44px] w-full rounded-xl border border-slate-700 bg-slate-900/80 px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:border-sky-400 focus:outline-none"
           />
         </div>
 
@@ -230,12 +230,12 @@ export default function AdminPage() {
           <div
             role="status"
             className={`mt-5 flex items-start gap-2.5 rounded-xl border p-3.5 text-sm ${statusMessage.type === 'success'
-                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200'
+                ? 'border-sky-500/40 bg-sky-500/10 text-sky-200'
                 : 'border-rose-500/40 bg-rose-500/10 text-rose-200'
               }`}
           >
             {statusMessage.type === 'success' ? (
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-sky-400" aria-hidden="true" />
             ) : (
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" aria-hidden="true" />
             )}

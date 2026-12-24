@@ -25,7 +25,7 @@ export default function BottomNav() {
   return (
     <nav
       aria-label="Mobile navigation"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-800 bg-[#0b1120]/95 backdrop-blur md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-800 bg-[#16181d]/95 backdrop-blur md:hidden"
     >
       <ul className="grid grid-cols-4">
         {items.map((item) => {
@@ -40,7 +40,7 @@ export default function BottomNav() {
                 href={item.href}
                 className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-medium transition-colors ${
                   isActive
-                    ? 'text-emerald-400'
+                    ? 'text-sky-400'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >

@@ -38,7 +38,7 @@ export default function LoginPage() {
 
   return (
     <div className="mx-auto max-w-md py-6 sm:py-10">
-      <div className="rounded-2xl border border-slate-800 bg-[#111827] p-6 shadow-xl">
+      <div className="rounded-2xl border border-slate-800 bg-[#1c1e22] p-6 shadow-xl">
         <div className="mb-6">
           <h1 className="text-2xl font-bold tracking-tight text-white">
             Log in to Krikbuzz Live
@@ -76,7 +76,7 @@ export default function LoginPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="fan@example.com"
-              className="min-h-[44px] w-full rounded-xl border border-slate-700 bg-slate-900/80 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-emerald-400 focus:outline-none"
+              className="min-h-[44px] w-full rounded-xl border border-slate-700 bg-slate-900/80 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-sky-400 focus:outline-none"
             />
           </div>
 
@@ -95,14 +95,14 @@ export default function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter your password"
-              className="min-h-[44px] w-full rounded-xl border border-slate-700 bg-slate-900/80 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-emerald-400 focus:outline-none"
+              className="min-h-[44px] w-full rounded-xl border border-slate-700 bg-slate-900/80 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-sky-400 focus:outline-none"
             />
           </div>
 
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition-colors hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-sky-500 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-sky-400 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {submitting ? (
               <>
@@ -122,7 +122,7 @@ export default function LoginPage() {
           New to Krikbuzz Live?{' '}
           <Link
             href="/signup"
-            className="font-semibold text-emerald-400 hover:text-emerald-300"
+            className="font-semibold text-sky-400 hover:text-sky-300"
           >
             Create a fan account
           </Link>

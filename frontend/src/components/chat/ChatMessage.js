@@ -55,10 +55,10 @@ export default function ChatMessage({
   }
 
   return (
-    <div className="rounded-xl border border-slate-800/80 bg-[#0f1626] px-3.5 py-2.5">
+    <div className="rounded-xl border border-slate-800/80 bg-[#16181d] px-3.5 py-2.5">
       <div className="flex items-center justify-between gap-2 text-xs">
         <div className="flex items-center gap-1.5 min-w-0">
-          <span className="truncate font-semibold text-emerald-300">
+          <span className="truncate font-semibold text-sky-300">
             {message?.userName || 'Fan'}
           </span>
           {message?.editedAt && (
@@ -116,13 +116,13 @@ export default function ChatMessage({
               onChange={(e) => setDraft(e.target.value)}
               maxLength={280}
               aria-label="Edit message text"
-              className="min-h-[36px] min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-sm text-white focus:border-emerald-400 focus:outline-none"
+              className="min-h-[36px] min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-sm text-white focus:border-sky-400 focus:outline-none"
             />
             <button
               type="submit"
               disabled={busy || !draft.trim()}
               aria-label="Save edited message"
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-500 text-slate-950 hover:bg-emerald-400 disabled:opacity-50"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sky-500 text-white hover:bg-sky-400 disabled:opacity-50"
             >
               {busy ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

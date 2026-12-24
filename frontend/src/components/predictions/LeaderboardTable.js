@@ -36,11 +36,11 @@ export default function LeaderboardTable({ matchId, refreshTrigger = 0 }) {
   return (
     <section
       aria-labelledby="leaderboard-heading"
-      className="flex h-full flex-col rounded-2xl border border-slate-800 bg-[#111827] p-4 sm:p-5"
+      className="flex h-full flex-col rounded-2xl border border-slate-800 bg-[#1c1e22] p-4 sm:p-5"
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Trophy className="h-5 w-5 text-amber-400" aria-hidden="true" />
+          <Trophy className="h-5 w-5 text-indigo-400" aria-hidden="true" />
           <h2 id="leaderboard-heading" className="text-base font-bold text-white">
             Prediction Leaderboard
           </h2>
@@ -63,7 +63,7 @@ export default function LeaderboardTable({ matchId, refreshTrigger = 0 }) {
 
       {loading && entries.length === 0 && (
         <div className="flex min-h-[160px] flex-col items-center justify-center gap-2 text-slate-400">
-          <Loader2 className="h-5 w-5 animate-spin text-amber-400" aria-hidden="true" />
+          <Loader2 className="h-5 w-5 animate-spin text-indigo-400" aria-hidden="true" />
           <p className="text-xs">Loading rankings...</p>
         </div>
       )}
@@ -131,7 +131,7 @@ export default function LeaderboardTable({ matchId, refreshTrigger = 0 }) {
                   <td className="py-2.5 px-2 text-right tabular-nums text-slate-300">
                     {row.correctPredictions ?? 0}
                   </td>
-                  <td className="py-2.5 pl-2 text-right font-bold tabular-nums text-emerald-400">
+                  <td className="py-2.5 pl-2 text-right font-bold tabular-nums text-sky-400">
                     {row.points ?? 0}
                   </td>
                 </tr>

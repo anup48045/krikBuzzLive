@@ -5,8 +5,8 @@ import { getBallBadge } from '@/utils/formatScore';
 
 const BADGE_CLASSES = {
   wicket: 'border-rose-500/60 bg-rose-500/20 text-rose-200',
-  six: 'border-amber-400/60 bg-amber-500/20 text-amber-200',
-  four: 'border-emerald-400/60 bg-emerald-500/20 text-emerald-200',
+  six: 'border-indigo-400/60 bg-indigo-500/20 text-indigo-200',
+  four: 'border-sky-400/60 bg-sky-500/20 text-sky-200',
   extra: 'border-sky-400/50 bg-sky-500/15 text-sky-200',
   dot: 'border-slate-700 bg-slate-800/80 text-slate-300',
   run: 'border-slate-600 bg-slate-800 text-white',
@@ -22,7 +22,7 @@ export default function OverSummary({ balls = [], currentInnings = 1 }) {
   const overRuns = currentOverBalls.reduce((sum, b) => sum + (b?.runs?.total ?? 0), 0);
 
   return (
-    <div className="flex min-h-[58px] items-center rounded-xl border border-slate-800 bg-[#111827] px-4 py-3">
+    <div className="flex min-h-[58px] items-center rounded-xl border border-slate-800 bg-[#1c1e22] px-4 py-3">
       <div className="flex w-full flex-wrap items-center justify-between gap-2">
         <span className="text-xs font-semibold uppercase tracking-wider tabular-nums text-slate-400">
           Over {formatOverNumber(latestOver)} ({overRuns} runs)

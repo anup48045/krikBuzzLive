@@ -138,11 +138,11 @@ export default function ChatPanel({
   return (
     <section
       aria-labelledby="chat-heading"
-      className="flex h-[clamp(280px,calc(100dvh-430px),440px)] flex-col rounded-2xl border border-slate-800 bg-[#111827] lg:h-full"
+      className="flex h-[clamp(280px,calc(100dvh-430px),440px)] flex-col rounded-2xl border border-slate-800 bg-[#1c1e22] lg:h-full"
     >
       <div className="flex items-center justify-between gap-2 border-b border-slate-800 px-4 py-3">
         <div className="flex items-center gap-2">
-          <MessageSquare className="h-5 w-5 text-emerald-400" aria-hidden="true" />
+          <MessageSquare className="h-5 w-5 text-sky-400" aria-hidden="true" />
           <h2 id="chat-heading" className="text-base font-bold text-white">
             Live Fan Chat
           </h2>
@@ -216,18 +216,18 @@ export default function ChatPanel({
         )}
       </div>
 
-      <div className="sticky bottom-[56px] z-20 rounded-b-2xl border-t border-slate-800 bg-[#111827]/95 p-3.5 backdrop-blur lg:static lg:bg-transparent lg:backdrop-blur-none">
+      <div className="sticky bottom-[56px] z-20 rounded-b-2xl border-t border-slate-800 bg-[#1c1e22]/95 p-3.5 backdrop-blur lg:static lg:bg-transparent lg:backdrop-blur-none">
         {feedback && (
           <div
             role="alert"
             className={`mb-3 flex items-start gap-2 rounded-xl border p-3 text-xs ${
               feedback.type === 'moderation'
-                ? 'border-amber-500/40 bg-amber-500/10 text-amber-200'
+                ? 'border-indigo-500/40 bg-indigo-500/10 text-indigo-200'
                 : 'border-rose-500/40 bg-rose-500/10 text-rose-200'
             }`}
           >
             {feedback.type === 'moderation' ? (
-              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
+              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-indigo-400" aria-hidden="true" />
             ) : (
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" aria-hidden="true" />
             )}
@@ -249,7 +249,7 @@ export default function ChatPanel({
             <span className="text-slate-300">Log in to join the fan chat.</span>
             <Link
               href="/login"
-              className="inline-flex min-h-[36px] items-center rounded-lg bg-emerald-500 px-3 py-1.5 font-semibold text-slate-950 hover:bg-emerald-400"
+              className="inline-flex min-h-[36px] items-center rounded-lg bg-sky-500 px-3 py-1.5 font-semibold text-white hover:bg-sky-400"
             >
               Log in
             </Link>
@@ -266,13 +266,13 @@ export default function ChatPanel({
               onChange={(e) => setText(e.target.value)}
               maxLength={MAX_CHAT_LENGTH}
               placeholder="Share your reaction..."
-              className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-900/80 px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:border-emerald-400 focus:outline-none"
+              className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-900/80 px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:border-sky-400 focus:outline-none"
             />
             <button
               type="submit"
               disabled={sending}
               aria-label="Send chat message"
-              className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-2 text-sm font-semibold text-slate-950 transition-colors hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-sky-500 px-3.5 py-2 text-sm font-semibold text-white transition-colors hover:bg-sky-400 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {sending ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

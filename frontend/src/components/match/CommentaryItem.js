@@ -5,8 +5,8 @@ import { getBallBadge } from '@/utils/formatScore';
 
 const BADGE_STYLES = {
   wicket: 'border-rose-500/60 bg-rose-500/20 text-rose-200',
-  six: 'border-amber-400/60 bg-amber-500/20 text-amber-200',
-  four: 'border-emerald-400/60 bg-emerald-500/20 text-emerald-200',
+  six: 'border-indigo-400/60 bg-indigo-500/20 text-indigo-200',
+  four: 'border-sky-400/60 bg-sky-500/20 text-sky-200',
   extra: 'border-sky-400/50 bg-sky-500/15 text-sky-200',
   dot: 'border-slate-700 bg-slate-800/80 text-slate-300',
   run: 'border-slate-600 bg-slate-800 text-white',
@@ -21,7 +21,7 @@ export default function CommentaryItem({ ball }) {
   const hasExtras = extrasType && extrasType !== 'none';
 
   return (
-    <article className="flex gap-3 rounded-xl border border-slate-800/80 bg-[#0f1626] p-3.5 transition-colors hover:border-slate-700">
+    <article className="flex gap-3 rounded-xl border border-slate-800/80 bg-[#16181d] p-3.5 transition-colors hover:border-slate-700">
       <div className="flex shrink-0 flex-col items-center gap-1">
         <span className="text-xs font-semibold tabular-nums text-slate-400">
           {ballLabel}

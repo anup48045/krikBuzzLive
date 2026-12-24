@@ -148,23 +148,23 @@ export default function PredictionPanel({
   return (
     <section
       aria-labelledby="prediction-heading"
-      className="feed-scrollbar flex h-full min-h-[268px] flex-col overflow-y-auto rounded-2xl border border-slate-800 bg-[#111827] p-4 sm:p-5"
+      className="feed-scrollbar flex h-full min-h-[268px] flex-col overflow-y-auto rounded-2xl border border-slate-800 bg-[#1c1e22] p-4 sm:p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Target className="h-5 w-5 text-emerald-400" aria-hidden="true" />
+          <Target className="h-5 w-5 text-sky-400" aria-hidden="true" />
           <h2 id="prediction-heading" className="text-base font-bold text-white">
             Over Prediction
           </h2>
         </div>
 
         {existingForTarget ? (
-          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-300">
+          <span className="inline-flex items-center gap-1 rounded-full border border-sky-500/40 bg-sky-500/15 px-2.5 py-0.5 text-xs font-semibold text-sky-300">
             <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Submitted</span>
           </span>
         ) : (
-          <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-300">
+          <span className="inline-flex items-center gap-1 rounded-full border border-indigo-500/40 bg-indigo-500/15 px-2.5 py-0.5 text-xs font-semibold text-indigo-300">
             <Clock className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Open for Over {formatOverNumber(nextOpenOverIndex)}</span>
           </span>
@@ -190,7 +190,7 @@ export default function PredictionPanel({
           </>
         ) : (
           <>
-            <Clock className="h-3.5 w-3.5 shrink-0 text-emerald-400" aria-hidden="true" />
+            <Clock className="h-3.5 w-3.5 shrink-0 text-sky-400" aria-hidden="true" />
             <span>
               Over {formatOverNumber(nextOpenOverIndex)} has not started yet —
               predictions are open now.
@@ -206,17 +206,17 @@ export default function PredictionPanel({
           </p>
           <Link
             href="/login"
-            className="mt-3 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400"
+            className="mt-3 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-sky-500 px-4 py-2 text-xs font-semibold text-white hover:bg-sky-400"
           >
             Log in to Predict
           </Link>
         </div>
       ) : existingForTarget ? (
-        <div className="mt-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4">
-          <p className="text-sm font-semibold text-emerald-200">
+        <div className="mt-4 rounded-xl border border-sky-500/30 bg-sky-500/10 p-4">
+          <p className="text-sm font-semibold text-sky-200">
             Prediction locked in: {existingForTarget.bucket} runs
           </p>
-          <p className="mt-1 text-xs text-emerald-300/80">
+          <p className="mt-1 text-xs text-sky-300/80">
             For Over {formatOverNumber(existingForTarget.over)} • Points will be
             awarded automatically when the over completes.
           </p>
@@ -245,7 +245,7 @@ export default function PredictionPanel({
                     onClick={() => setSelectedBucket(b.value)}
                     aria-pressed={active}
                     className={`flex min-h-[56px] flex-col items-center justify-center rounded-xl border px-2 py-2 text-center transition-colors ${active
-                      ? 'border-emerald-400 bg-emerald-500/20 text-white'
+                      ? 'border-sky-400 bg-sky-500/20 text-white'
                       : 'border-slate-700 bg-slate-900/70 text-slate-300 hover:border-slate-600 hover:bg-slate-800'
                       }`}
                   >
@@ -260,7 +260,7 @@ export default function PredictionPanel({
           <button
             type="submit"
             disabled={submitting}
-            className="mt-auto inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition-colors hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
+            className="mt-auto inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-sky-500 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-sky-400 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {submitting ? (
               <>
@@ -292,11 +292,11 @@ export default function PredictionPanel({
                   <strong className="text-white">{item.bucket}</strong>
                 </span>
                 {item.isCompleted ? (
-                  <span className="font-semibold text-emerald-300 tabular-nums">
+                  <span className="font-semibold text-sky-300 tabular-nums">
                     Scored: {item.actualRuns} runs (+{item.points} pts)
                   </span>
                 ) : (
-                  <span className="text-amber-300">Pending</span>
+                  <span className="text-indigo-300">Pending</span>
                 )}
               </li>
             ))}

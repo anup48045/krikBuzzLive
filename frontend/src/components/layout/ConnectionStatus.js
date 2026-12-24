@@ -7,16 +7,16 @@ const STATE_CONFIG = {
     label: 'Live',
     Icon: Radio,
     containerClass:
-      'bg-emerald-500/15 text-emerald-300 border-emerald-500/40',
-    dotClass: 'bg-emerald-400 animate-pulse',
+      'bg-sky-500/15 text-sky-300 border-sky-500/40',
+    dotClass: 'bg-sky-400 animate-pulse',
     spin: false,
   },
   reconnecting: {
     label: 'Reconnecting',
     Icon: RefreshCw,
     containerClass:
-      'bg-amber-500/15 text-amber-300 border-amber-500/40',
-    dotClass: 'bg-amber-400',
+      'bg-indigo-500/15 text-indigo-300 border-indigo-500/40',
+    dotClass: 'bg-indigo-400',
     spin: true,
   },
   offline: {

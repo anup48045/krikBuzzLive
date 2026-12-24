@@ -53,17 +53,17 @@ export default function AskMatchPanel({ matchId }) {
   return (
     <section
       aria-labelledby="ask-match-heading"
-      className="flex h-[clamp(280px,calc(100dvh-430px),440px)] flex-col rounded-2xl border border-slate-800 bg-[#111827] p-4 sm:p-5 lg:h-full"
+      className="flex h-[clamp(280px,calc(100dvh-430px),440px)] flex-col rounded-2xl border border-slate-800 bg-[#1c1e22] p-4 sm:p-5 lg:h-full"
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Sparkles className="h-5 w-5 text-emerald-400" aria-hidden="true" />
+          <Sparkles className="h-5 w-5 text-sky-400" aria-hidden="true" />
           <h2 id="ask-match-heading" className="text-base font-bold text-white">
             Ask the Match
           </h2>
         </div>
         <span className="inline-flex items-center gap-1 rounded-full border border-slate-700 bg-slate-800/80 px-2.5 py-0.5 text-[11px] font-medium text-slate-300">
-          <Database className="h-3 w-3 text-emerald-400" aria-hidden="true" />
+          <Database className="h-3 w-3 text-sky-400" aria-hidden="true" />
           <span>Data-grounded</span>
         </span>
       </div>
@@ -80,7 +80,7 @@ export default function AskMatchPanel({ matchId }) {
           </p>
           <Link
             href="/login"
-            className="mt-3 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400"
+            className="mt-3 inline-flex min-h-[44px] items-center justify-center rounded-xl bg-sky-500 px-4 py-2 text-xs font-semibold text-white hover:bg-sky-400"
           >
             Log in to Ask
           </Link>
@@ -101,9 +101,9 @@ export default function AskMatchPanel({ matchId }) {
               history.map((item) => (
                 <div
                   key={item.id}
-                  className="rounded-xl border border-slate-800 bg-[#0f1626] p-3.5 text-sm"
+                  className="rounded-xl border border-slate-800 bg-[#16181d] p-3.5 text-sm"
                 >
-                  <p className="text-xs font-semibold text-emerald-300">
+                  <p className="text-xs font-semibold text-sky-300">
                     Q: {item.question}
                   </p>
                   <p className="mt-1.5 leading-relaxed text-slate-200">
@@ -114,7 +114,7 @@ export default function AskMatchPanel({ matchId }) {
             )}
           </div>
 
-          <div className="sticky bottom-[56px] z-20 mt-auto space-y-2.5 rounded-b-2xl border-t border-slate-800 bg-[#111827]/95 pt-3 backdrop-blur lg:static lg:bg-transparent lg:backdrop-blur-none">
+          <div className="sticky bottom-[56px] z-20 mt-auto space-y-2.5 rounded-b-2xl border-t border-slate-800 bg-[#1c1e22]/95 pt-3 backdrop-blur lg:static lg:bg-transparent lg:backdrop-blur-none">
             {error && (
               <div
                 role="alert"
@@ -132,7 +132,7 @@ export default function AskMatchPanel({ matchId }) {
                   type="button"
                   disabled={loading}
                   onClick={() => submitQuestion(sample)}
-                  className="min-h-[32px] rounded-lg border border-slate-700 bg-slate-900/70 px-2.5 py-1 text-xs text-slate-300 transition-colors hover:border-emerald-500/50 hover:text-white disabled:opacity-50"
+                  className="min-h-[32px] rounded-lg border border-slate-700 bg-slate-900/70 px-2.5 py-1 text-xs text-slate-300 transition-colors hover:border-sky-500/50 hover:text-white disabled:opacity-50"
                 >
                   {sample}
                 </button>
@@ -149,13 +149,13 @@ export default function AskMatchPanel({ matchId }) {
                 value={question}
                 onChange={(e) => setQuestion(e.target.value)}
                 placeholder="Ask about score, batters, or overs..."
-                className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-900/80 px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:border-emerald-400 focus:outline-none"
+                className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-900/80 px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:border-sky-400 focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={loading || !question.trim()}
                 aria-label="Submit question"
-                className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-2 text-sm font-semibold text-slate-950 transition-colors hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-sky-500 px-3.5 py-2 text-sm font-semibold text-white transition-colors hover:bg-sky-400 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {loading ? (
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

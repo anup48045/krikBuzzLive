@@ -16,8 +16,8 @@ function MatchStatusBadge({ status }) {
   const normalized = (status || 'live').toLowerCase();
   if (normalized === 'live') {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-300">
-        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400" aria-hidden="true" />
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/40 bg-sky-500/15 px-2.5 py-0.5 text-xs font-semibold text-sky-300">
+        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-sky-400" aria-hidden="true" />
         LIVE
       </span>
     );
@@ -30,7 +30,7 @@ function MatchStatusBadge({ status }) {
     );
   }
   return (
-    <span className="inline-flex items-center rounded-full border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-300">
+    <span className="inline-flex items-center rounded-full border border-indigo-500/40 bg-indigo-500/15 px-2.5 py-0.5 text-xs font-semibold text-indigo-300">
       UPCOMING
     </span>
   );
@@ -60,10 +60,10 @@ export default function HomePage() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl border border-slate-800/90 bg-[#111827]/85 p-5 backdrop-blur-sm sm:p-7">
+      <section className="rounded-2xl border border-slate-800/90 bg-[#1c1e22]/85 p-5 backdrop-blur-sm sm:p-7">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-300">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/30 bg-sky-500/10 px-3 py-1 text-xs font-semibold text-sky-300">
               <Radio className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Real-Time Match Centre</span>
             </div>
@@ -76,7 +76,7 @@ export default function HomePage() {
           </div>
           <Link
             href="/match/demo"
-            className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-slate-950 transition-colors hover:bg-emerald-400"
+            className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl bg-sky-500 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-sky-400"
           >
             <span>Open Demo Match</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -108,7 +108,7 @@ export default function HomePage() {
             {[1, 2].map((item) => (
               <div
                 key={item}
-                className="h-44 animate-pulse rounded-2xl border border-slate-800 bg-[#111827] p-5"
+                className="h-44 animate-pulse rounded-2xl border border-slate-800 bg-[#1c1e22] p-5"
               >
                 <div className="h-4 w-24 rounded bg-slate-800" />
                 <div className="mt-4 h-6 w-48 rounded bg-slate-800" />
@@ -152,7 +152,7 @@ export default function HomePage() {
         )}
 
         {!loading && !error && matches.length === 0 && (
-          <div className="rounded-2xl border border-slate-800 bg-[#111827] p-8 text-center">
+          <div className="rounded-2xl border border-slate-800 bg-[#1c1e22] p-8 text-center">
             <p className="text-base font-medium text-slate-200">
               No matches are currently listed.
             </p>
@@ -161,7 +161,7 @@ export default function HomePage() {
             </p>
             <Link
               href="/match/demo"
-              className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 hover:bg-emerald-400"
+              className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-sky-500 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-400"
             >
               <span>Go to Demo Match</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -182,7 +182,7 @@ export default function HomePage() {
               return (
                 <article
                   key={id}
-                  className="flex flex-col justify-between rounded-2xl border border-slate-800 bg-[#111827] p-5 transition-colors hover:border-slate-700"
+                  className="flex flex-col justify-between rounded-2xl border border-slate-800 bg-[#1c1e22] p-5 transition-colors hover:border-slate-700"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2">
@@ -208,7 +208,7 @@ export default function HomePage() {
                       <span className="text-sm font-medium text-slate-300">
                         ({overs} ov)
                       </span>
-                      <span className="text-xs font-medium text-emerald-400">
+                      <span className="text-xs font-medium text-sky-400">
                         RR {runRate}
                       </span>
                     </div>
@@ -217,7 +217,7 @@ export default function HomePage() {
                   <div className="mt-5 flex flex-wrap items-center gap-2.5 border-t border-slate-800/80 pt-4">
                     <Link
                       href={`/match/${encodeURIComponent(id)}`}
-                      className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 transition-colors hover:bg-emerald-400"
+                      className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl bg-sky-500 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-sky-400"
                     >
                       <span>Watch Live</span>
                       <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -226,7 +226,7 @@ export default function HomePage() {
                       href={`/leaderboard/${encodeURIComponent(id)}`}
                       className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/80 px-3.5 py-2 text-sm font-medium text-slate-200 transition-colors hover:bg-slate-700"
                     >
-                      <Trophy className="h-4 w-4 text-amber-400" aria-hidden="true" />
+                      <Trophy className="h-4 w-4 text-indigo-400" aria-hidden="true" />
                       <span>Leaderboard</span>
                     </Link>
                   </div>

@@ -4,22 +4,31 @@ import Header from '@/components/layout/Header';
 import BottomNav from '@/components/layout/BottomNav';
 
 export const metadata = {
-  title: 'Krikbuzz Live — Real-Time Cricket Match Centre',
+  title: 'KrikBuzz — Real-Time Cricket Match Centre',
   description:
     'Live ball-by-ball cricket scoreboard, over predictions, leaderboard, moderated fan chat, and AI match Q&A.',
+  icons: {
+    icon: [
+      {
+        url: '/images/krikBuzzIcon.png',
+        type: 'image/png',
+        sizes: '256x256',
+      },
+    ],
+  },
   manifest: '/manifest.json',
 };
 
 export const viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#059669',
+  themeColor: '#0ea5e9',
 };
 
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-[#090e1a] text-slate-50 antialiased">
+      <body className="min-h-screen bg-[#121316] text-slate-50 antialiased">
         <AuthProvider>
           {/* Full-bleed cricket stadium night background across all pages */}
           <div
@@ -27,7 +36,7 @@ export default function RootLayout({ children }) {
             className="pointer-events-none fixed inset-0 z-0 bg-cover bg-center bg-no-repeat"
             style={{ backgroundImage: "url('/images/cricket-stadium-bg.jpg')" }}
           >
-            <div className="h-full w-full bg-gradient-to-b from-[#090e1a]/80 via-[#090e1a]/85 to-[#090e1a]/95" />
+            <div className="h-full w-full bg-gradient-to-b from-[#121316]/80 via-[#121316]/85 to-[#121316]/95" />
           </div>
 
           <div className="relative z-10 flex min-h-screen flex-col">
