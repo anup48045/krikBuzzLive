@@ -115,7 +115,7 @@ Open [http://localhost:3000](http://localhost:3000) (or jump directly to [http:/
 | Role | Email | Password | Notes |
 | --- | --- | --- | --- |
 | **Admin** | `admin@krikbuzz.local` | `AdminPassword123!` | Seeded via `npm run seed:admin` (from `backend/.env`); unlocks `/admin` simulator controls |
-| **Fan** | *(sign up via `/signup`)* | *(your chosen password)* | Public signup always creates a `fan` role (`POST /api/auth/signup`) |
+| **Fan** | `aditya123@gmail.com` | `fanpassword` | Public signup always creates a `fan` role (`POST /api/auth/signup`) |
 
 ---
 
