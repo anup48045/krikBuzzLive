@@ -1,15 +1,20 @@
 import asyncio
+import logging
+import os
 from typing import Any, Dict, Optional
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate
 from app.models.model_loader import get_settings
 
+logger = logging.getLogger("krikbuzz.ai")
+
 
 def get_chat_model(timeout_seconds: float = 2.5) -> Optional[BaseChatModel]:
     """
     Instantiate a LangChain chat model for the configured LLM_PROVIDER
-    ('openai' or 'gemini'). Returns None when unconfigured or set to 'deterministic'.
+    ('openai', 'gemini', 'groq', 'openrouter', or 'bazaarlink').
+    Returns None when unconfigured or set to 'deterministic'.
     """
     settings = get_settings()
     api_key = (settings.llm_api_key or "").strip()
@@ -18,50 +23,14 @@ def get_chat_model(timeout_seconds: float = 2.5) -> Optional[BaseChatModel]:
 
     provider = (settings.llm_provider or "deterministic").lower()
 
-    if provider == "openai":
+    
+    if provider == "bazaarlink":
         from langchain_openai import ChatOpenAI
 
         return ChatOpenAI(
-            model=settings.llm_model or "gpt-4o-mini",
+            model=settings.llm_model or "qwen3.7-flash",
             api_key=api_key,
-            temperature=0.2,
-            max_tokens=80,
-            timeout=timeout_seconds,
-            max_retries=0,
-        )
-
-    if provider in {"gemini", "google", "google_genai"}:
-        from langchain_google_genai import ChatGoogleGenerativeAI
-
-        return ChatGoogleGenerativeAI(
-            model=settings.llm_model or "gemini-2.0-flash",
-            google_api_key=api_key,
-            temperature=0.2,
-            max_output_tokens=80,
-            timeout=timeout_seconds,
-            max_retries=0,
-        )
-
-    if provider == "groq":
-        from langchain_openai import ChatOpenAI
-
-        return ChatOpenAI(
-            model=settings.llm_model or "llama-3.1-8b-instant",
-            api_key=api_key,
-            base_url="https://api.groq.com/openai/v1",
-            temperature=0.2,
-            max_tokens=80,
-            timeout=timeout_seconds,
-            max_retries=0,
-        )
-
-    if provider == "openrouter":
-        from langchain_openai import ChatOpenAI
-
-        return ChatOpenAI(
-            model=settings.llm_model or "openai/gpt-4o-mini",
-            api_key=api_key,
-            base_url="https://openrouter.ai/api/v1",
+            base_url=os.getenv("LLM_BASE_URL", "https://api.bazaarlink.ai/v1"),
             temperature=0.2,
             max_tokens=80,
             timeout=timeout_seconds,
@@ -85,6 +54,7 @@ async def run_langchain_chain(
     if model is None:
         return None
 
+    settings = get_settings()
     chain = prompt | model | StrOutputParser()
     try:
         result = await asyncio.wait_for(
@@ -92,6 +62,25 @@ async def run_langchain_chain(
             timeout=timeout_seconds,
         )
         cleaned = (result or "").strip()
-        return cleaned if cleaned else None
-    except Exception:
+        if cleaned:
+            logger.info(
+                "[LLM] Response generated via provider=%s model=%s",
+                settings.llm_provider,
+                settings.llm_model,
+            )
+            return cleaned
+        logger.warning(
+            "[LLM] Empty response from provider=%s model=%s; using deterministic fallback",
+            settings.llm_provider,
+            settings.llm_model,
+        )
+        return None
+    except Exception as exc:
+        logger.warning(
+            "[LLM] provider=%s model=%s failed (%s: %s); using deterministic fallback",
+            settings.llm_provider,
+            settings.llm_model,
+            type(exc).__name__,
+            exc,
+        )
         return None

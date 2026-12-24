@@ -1,8 +1,11 @@
 import json
+import logging
 import re
 from typing import Any, Dict, Set
 from app.services.llm_client import run_langchain_chain
 from app.services.prompt_builder import ASK_PROMPT, get_ask_inputs
+
+logger = logging.getLogger("krikbuzz.ai")
 
 UNSUPPORTED_RESPONSE = (
     "The stored match data does not contain enough information to answer that question."
@@ -82,13 +85,17 @@ async def answer_match_question(question: str, facts: Dict[str, Any]) -> str:
     if not facts:
         return UNSUPPORTED_RESPONSE
 
-    fallback = deterministic_ask_answer(facts)
-    if fallback == UNSUPPORTED_RESPONSE:
-        return UNSUPPORTED_RESPONSE
+    # 1. Try pre-stored deterministic FAQ templates first (zero LLM usage)
+    faq_answer = deterministic_ask_answer(facts)
+    if faq_answer != UNSUPPORTED_RESPONSE:
+        logger.info("[Ask] Answered via deterministic FAQ template (0 LLM tokens)")
+        return faq_answer
 
+    # 2. Fallback to LLM only for broader match-fact questions not covered by FAQ templates
+    logger.info("[Ask] No direct FAQ match; invoking LLM fallback")
     inputs = get_ask_inputs(question, facts)
     llm_answer = await run_langchain_chain(ASK_PROMPT, inputs)
     if llm_answer and validate_numeric_claims(llm_answer, facts):
         return llm_answer
 
-    return fallback
+    return UNSUPPORTED_RESPONSE

@@ -8,6 +8,12 @@ const UNSUPPORTED_ANSWER =
 
 function classifyQuestion(question) {
   const q = question.toLowerCase();
+
+  // Immediately refuse clearly off-topic, future-prediction, or non-match questions
+  if (/(world\s*cup|next\s*year|tomorrow|weather|favorite|who\s*will\s*win|salary|age|wife|born)/i.test(q)) {
+    return 'unsupported';
+  }
+
   if (/(top\s*scorer|most\s*runs|highest\s*scorer|leading\s*run)/i.test(q)) {
     return 'top_scorer';
   }
@@ -17,10 +23,14 @@ function classifyQuestion(question) {
   if (/(run\s*rate|crr|scoring\s*rate)/i.test(q)) {
     return 'run_rate';
   }
-  if (/(how\s*many\s*wickets|wickets\s*fallen|wickets\s*lost|total\s*wickets)/i.test(q)) {
+  if (
+    /(how\s*many\s*wickets|wickets?\s*(fallen|lost|down)|total\s*wickets|players?\s*(are\s*)?out|how\s*many\s*(are\s*)?out|dismiss(ed|als?))/i.test(
+      q
+    )
+  ) {
     return 'wickets';
   }
-  if (/(current\s*over|which\s*over|overs\s*bowled|how\s*many\s*overs)/i.test(q)) {
+  if (/(current\s*over|which\s*over|overs?\s*bowled|how\s*many\s*overs)/i.test(q)) {
     return 'current_over';
   }
   if (/(score|total\s*runs|how\s*many\s*runs|batting\s*team)/i.test(q)) {
@@ -28,6 +38,13 @@ function classifyQuestion(question) {
   }
   if (/(last\s*ball|recent\s*ball|latest\s*ball|previous\s*ball)/i.test(q)) {
     return 'recent_balls';
+  }
+  if (
+    /(six|sixes|four|fours|boundar|extra|wide|no\s*ball|batter|bowler|target|summary|playing|innings|match|player|team|out|runs|wicket|over)/i.test(
+      q
+    )
+  ) {
+    return 'match_summary';
   }
   return 'unsupported';
 }
@@ -136,6 +153,22 @@ async function answerMatchQuestion(matchKey, rawQuestion) {
     }
   } else if (balls.length > 0 && queryType === 'recent_balls') {
     facts = { latestBall: balls[balls.length - 1] };
+  } else if (queryType === 'match_summary') {
+    const fours = balls.filter((b) => b?.runs?.batter === 4).length;
+    const sixes = balls.filter((b) => b?.runs?.batter === 6).length;
+    const totalExtras = balls.reduce((sum, b) => sum + (b?.runs?.extras ?? 0), 0);
+    facts = {
+      matchSummary: {
+        battingTeam: match.battingTeam,
+        bowlingTeam: match.bowlingTeam,
+        innings: match.currentInnings,
+        target: match.target ?? null,
+        score,
+        fours,
+        sixes,
+        totalExtras,
+      },
+    };
   }
 
   if (!facts) {

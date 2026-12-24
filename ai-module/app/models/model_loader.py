@@ -1,6 +1,9 @@
+import logging
 import os
 from functools import lru_cache
 from typing import Optional, Any
+
+logger = logging.getLogger("krikbuzz.ai")
 
 
 class Settings:
@@ -38,10 +41,17 @@ def load_moderation_pipeline() -> Optional[Any]:
     try:
         from transformers import pipeline  # type: ignore
 
-        return pipeline(
+        pipe = pipeline(
             "text-classification",
             model=settings.moderation_model,
             top_k=None,
         )
-    except Exception:
+        logger.info("[ModelLoader] HF moderation model LOADED: %s", settings.moderation_model)
+        return pipe
+    except Exception as exc:
+        logger.warning(
+            "[ModelLoader] HF moderation model FAILED (%s): %s -> falling back to rules",
+            settings.moderation_model,
+            exc,
+        )
         return None

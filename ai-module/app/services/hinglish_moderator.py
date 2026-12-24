@@ -1,8 +1,11 @@
+import logging
 import re
 from typing import Dict, List, Tuple
 from app.models.model_loader import get_settings, load_moderation_pipeline
 from app.schemas.moderation import ModerationResponse
 from app.utils.text_normalizer import normalize_hinglish_text
+
+logger = logging.getLogger("krikbuzz.ai")
 
 # Category-tagged patterns for Hinglish & English toxicity/abuse.
 # Normal cricket criticism ("terrible bowling", "kya bakwas shot", "useless captain")
@@ -104,7 +107,7 @@ def moderate_message(text: str, language_hint: str = "hinglish") -> ModerationRe
                 scores=scores,
                 model=f"{settings.moderation_model}+rules",
             )
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("[Moderation] HF pipeline inference error (%s); using rules only", exc)
 
     return rules_result

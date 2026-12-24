@@ -1,6 +1,4 @@
 from app.schemas.commentary import CommentaryRequest
-from app.services.llm_client import run_langchain_chain
-from app.services.prompt_builder import COMMENTARY_PROMPT, get_commentary_inputs
 
 
 def deterministic_commentary(ball: CommentaryRequest) -> str:
@@ -34,8 +32,5 @@ def deterministic_commentary(ball: CommentaryRequest) -> str:
 
 
 async def generate_ball_commentary(ball: CommentaryRequest) -> str:
-    inputs = get_commentary_inputs(ball)
-    llm_text = await run_langchain_chain(COMMENTARY_PROMPT, inputs)
-    if llm_text:
-        return llm_text.splitlines()[0].strip()
+    # Deterministic fact-grounded commentary (LLM is reserved for Ask the Match fallback only)
     return deterministic_commentary(ball)

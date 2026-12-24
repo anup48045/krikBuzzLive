@@ -57,6 +57,8 @@ function mockAIServiceFetch() {
       let answer = 'The stored match data does not contain enough information to answer that question.';
       if (facts.topScorer) {
         answer = `${facts.topScorer.name} is the top scorer with ${facts.topScorer.runs} runs.`;
+      } else if (facts.wickets !== undefined) {
+        answer = `${facts.wickets} wickets have fallen in ${facts.overs} overs.`;
       }
       return new Response(JSON.stringify({ answer }), {
         status: 200,
@@ -457,6 +459,13 @@ describe('Krikbuzz Live MVP Backend Acceptance Tests', () => {
         .send({ question: 'Who is the top scorer?' });
       assert.equal(supported.status, 200);
       assert.ok(supported.body.answer.includes('top scorer'));
+
+      const playersOut = await request(app)
+        .post('/api/matches/demo/ask')
+        .set('Authorization', `Bearer ${fanToken}`)
+        .send({ question: 'how many players are out' });
+      assert.equal(playersOut.status, 200);
+      assert.ok(!/does not contain enough information/i.test(playersOut.body.answer));
 
       const unsupported = await request(app)
         .post('/api/matches/demo/ask')
