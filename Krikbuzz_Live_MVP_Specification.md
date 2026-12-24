@@ -172,13 +172,6 @@ krikbuzz-live/
 ├── README.md
 ├── .gitignore
 ├── .env.example
-├── docker-compose.yml
-├── docs/
-│   ├── MVP.md
-│   ├── API.md
-│   ├── websocket-events.md
-│   └── data-model.md
-│
 ├── frontend/
 │   ├── package.json
 │   ├── next.config.js

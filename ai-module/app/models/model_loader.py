@@ -10,7 +10,7 @@ class Settings:
         self.llm_api_key = os.getenv("LLM_API_KEY", "")
         self.llm_model = os.getenv("LLM_MODEL", "gpt-4o-mini")
         self.moderation_model = os.getenv(
-            "MODERATION_MODEL", "darelphilip/hinglish-toxicity-classifier"
+            "MODERATION_MODEL", "darelphilip/hinglish-toxicity-roberta"
         )
         raw_threshold = os.getenv("MODERATION_THRESHOLD", "0.70")
         try:

@@ -71,35 +71,40 @@ def moderate_with_rules(text: str, threshold: float) -> ModerationResponse:
 
 def moderate_message(text: str, language_hint: str = "hinglish") -> ModerationResponse:
     """
-    Moderate chat message for Hinglish/English toxicity and abuse.
-    Uses HF model if enabled and loaded; otherwise uses calibrated Hinglish rules.
+    Moderate chat message using BOTH calibrated Hinglish rules and the HuggingFace
+    toxicity classifier (when enabled/loaded). Rejects if either flags toxicity,
+    and falls back cleanly to rules if the HF pipeline is unavailable.
     """
     settings = get_settings()
+    rules_result = moderate_with_rules(text, settings.moderation_threshold)
     hf_pipe = load_moderation_pipeline()
 
     if hf_pipe is not None:
         try:
             outputs = hf_pipe(text[:512])
             flat = outputs[0] if isinstance(outputs, list) and isinstance(outputs[0], list) else outputs
-            scores: Dict[str, float] = {}
-            labels: List[str] = []
+            scores: Dict[str, float] = dict(rules_result.scores)
+            labels: List[str] = list(rules_result.labels)
             toxic_score = 0.0
 
+            BENIGN_HF_LABELS = {"non_toxic", "non-toxic", "safe", "ok", "neutral", "clean", "label_0"}
             for item in flat:
                 lbl = str(item.get("label", "")).lower()
                 sc = float(item.get("score", 0.0))
-                scores[lbl] = round(sc, 4)
-                if lbl in {"toxic", "hate", "abuse", "offensive", "label_1"} and sc >= settings.moderation_threshold:
-                    labels.append(lbl)
+                scores[f"hf_{lbl}"] = round(sc, 4)
+                if lbl not in BENIGN_HF_LABELS and sc >= settings.moderation_threshold:
+                    if f"hf_{lbl}" not in labels:
+                        labels.append(f"hf_{lbl}")
                     toxic_score = max(toxic_score, sc)
 
+            hf_approved = toxic_score < settings.moderation_threshold
             return ModerationResponse(
-                approved=toxic_score < settings.moderation_threshold,
+                approved=rules_result.approved and hf_approved,
                 labels=labels,
                 scores=scores,
-                model=settings.moderation_model,
+                model=f"{settings.moderation_model}+rules",
             )
         except Exception:
             pass
 
-    return moderate_with_rules(text, settings.moderation_threshold)
+    return rules_result
