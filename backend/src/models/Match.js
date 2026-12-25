@@ -91,6 +91,7 @@ matchSchema.methods.toSummaryJSON = function toSummaryJSON() {
     battingTeam: this.battingTeam,
     bowlingTeam: this.bowlingTeam,
     target: this.target ?? null,
+    lastSeq: this.nextSeq ?? 0,
     score: {
       runs: this.currentScore?.runs ?? 0,
       wickets: this.currentScore?.wickets ?? 0,

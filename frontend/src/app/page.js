@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   AlertTriangle,
@@ -9,6 +9,7 @@ import {
   RefreshCw,
   Trophy,
 } from 'lucide-react';
+import { WS_BASE_URL } from '@/services/api';
 import { getMatches } from '@/services/match.service';
 import { formatRunRate } from '@/utils/formatScore';
 
@@ -40,23 +41,139 @@ export default function HomePage() {
   const [matches, setMatches] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const socketsRef = useRef(new Map());
 
-  const loadMatches = useCallback(async () => {
-    setLoading(true);
+  const loadMatches = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) setLoading(true);
     setError('');
     try {
       const list = await getMatches();
       setMatches(list);
     } catch (err) {
-      setError(err?.message || 'Unable to load matches.');
+      if (!silent) {
+        setError(err?.message || 'Unable to load matches.');
+      }
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     loadMatches();
+    const interval = setInterval(() => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        loadMatches({ silent: true });
+      }
+    }, 15000);
+    return () => clearInterval(interval);
   }, [loadMatches]);
+
+  // Subscribe to live WebSocket updates for each live match so scores update in real time
+  const liveMatchKeys = matches
+    .filter((m) => (m.status || 'live').toLowerCase() === 'live')
+    .map((m) => `${m.id || m.matchKey}:${m.lastSeq ?? 0}`)
+    .join(',');
+
+  useEffect(() => {
+    const activeMap = socketsRef.current;
+    const liveMatches = matches.filter(
+      (m) => (m.status || 'live').toLowerCase() === 'live'
+    );
+    const desiredIds = new Set(liveMatches.map((m) => m.id || m.matchKey));
+
+    // Close sockets for matches no longer live
+    for (const [id, ws] of activeMap.entries()) {
+      if (!desiredIds.has(id)) {
+        try {
+          ws.close();
+        } catch {
+          // ignore
+        }
+        activeMap.delete(id);
+      }
+    }
+
+    // Open sockets for newly discovered live matches
+    for (const m of liveMatches) {
+      const id = m.id || m.matchKey;
+      if (!id || activeMap.has(id)) continue;
+
+      const since = Number.isInteger(m.lastSeq) && m.lastSeq >= 0 ? m.lastSeq : 0;
+      let ws;
+      try {
+        ws = new WebSocket(
+          `${WS_BASE_URL}/ws?matchId=${encodeURIComponent(id)}&since=${since}`
+        );
+      } catch {
+        continue;
+      }
+
+      ws.onmessage = (event) => {
+        let payload;
+        try {
+          payload = JSON.parse(event.data);
+        } catch {
+          return;
+        }
+        if (!payload) return;
+
+        if (payload.type === 'ball' && payload.score) {
+          setMatches((prev) =>
+            prev.map((item) =>
+              (item.id || item.matchKey) === id
+                ? {
+                  ...item,
+                  lastSeq: payload.seq ?? item.lastSeq,
+                  currentInnings: payload.innings ?? item.currentInnings,
+                  target:
+                    payload.target !== undefined ? payload.target : item.target,
+                  score: payload.score,
+                }
+                : item
+            )
+          );
+        } else if (payload.type === 'match_reset' && payload.score) {
+          setMatches((prev) =>
+            prev.map((item) =>
+              (item.id || item.matchKey) === id
+                ? {
+                  ...item,
+                  currentInnings: payload.currentInnings ?? item.currentInnings,
+                  battingTeam: payload.battingTeam ?? item.battingTeam,
+                  bowlingTeam: payload.bowlingTeam ?? item.bowlingTeam,
+                  target:
+                    payload.target !== undefined ? payload.target : item.target,
+                  score: payload.score,
+                }
+                : item
+            )
+          );
+        }
+      };
+
+      ws.onclose = () => {
+        if (activeMap.get(id) === ws) {
+          activeMap.delete(id);
+        }
+      };
+
+      activeMap.set(id, ws);
+    }
+  }, [liveMatchKeys, matches]);
+
+  useEffect(() => {
+    const activeMap = socketsRef.current;
+    return () => {
+      for (const ws of activeMap.values()) {
+        try {
+          ws.close();
+        } catch {
+          // ignore
+        }
+      }
+      activeMap.clear();
+    };
+  }, []);
 
   return (
     <div className="space-y-6">
