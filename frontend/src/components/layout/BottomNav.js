@@ -16,10 +16,10 @@ export default function BottomNav() {
     isAdmin
       ? { href: '/admin', label: 'Admin', Icon: Shield }
       : {
-          href: isAuthenticated ? '/profile' : '/login',
-          label: isAuthenticated ? 'Profile' : 'Log in',
-          Icon: User,
-        },
+        href: isAuthenticated ? '/profile' : '/login',
+        label: isAuthenticated ? 'Profile' : 'Log in',
+        Icon: User,
+      },
   ];
 
   return (
@@ -38,11 +38,10 @@ export default function BottomNav() {
             <li key={item.label}>
               <Link
                 href={item.href}
-                className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-medium transition-colors ${
-                  isActive
-                    ? 'text-sky-400'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
+                className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 py-1.5 text-[11px] font-medium transition-colors ${isActive
+                  ? 'text-sky-400'
+                  : 'text-slate-400 hover:text-slate-200'
+                  }`}
               >
                 <Icon className="h-5 w-5" aria-hidden="true" />
                 <span>{item.label}</span>

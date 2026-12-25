@@ -182,20 +182,20 @@ export default function HomePage() {
           <div>
             <div className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/30 bg-sky-500/10 px-3 py-1 text-xs font-semibold text-sky-300">
               <Radio className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Real-Time Match Centre</span>
+              <span>REAL-TIME CRICKET EXPERIENCE</span>
             </div>
             <h1 className="mt-3 text-2xl font-bold tracking-tight text-white sm:text-3xl">
-              Live Cricket Matches
+              Every Run. Every Wicket. Every Moment.
             </h1>
             <p className="mt-1.5 max-w-2xl text-sm text-slate-300">
-              Follow ball-by-ball updates with automatic sequence recovery, predict upcoming overs, chat with fans, and ask AI grounded questions.
+              Experience cricket beyond the scoreboard. Stay updated with live match action, predict upcoming overs, compete with fellow fans and get AI-powered insights into the game.
             </p>
           </div>
           <Link
             href="/match/demo"
             className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-xl bg-sky-500 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-sky-400"
           >
-            <span>Open Demo Match</span>
+            <span>Open Live Match</span>
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>

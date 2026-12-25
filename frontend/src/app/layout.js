@@ -6,7 +6,7 @@ import BottomNav from '@/components/layout/BottomNav';
 export const metadata = {
   title: 'KrikBuzz — Real-Time Cricket Match Centre',
   description:
-    'Live ball-by-ball cricket scoreboard, over predictions, leaderboard, moderated fan chat, and AI match Q&A.',
+    'Live cricket scoreboard, over predictions, leaderboard, moderated fan chat, and AI match Q&A.',
   icons: {
     icon: [
       {
