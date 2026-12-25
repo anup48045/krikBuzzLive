@@ -4,7 +4,7 @@ import Header from '@/components/layout/Header';
 import BottomNav from '@/components/layout/BottomNav';
 
 export const metadata = {
-  title: 'KrikBuzz — Real-Time Cricket Match Centre',
+  title: 'KrikBuzz — Real-Time Cricket Experience',
   description:
     'Live cricket scoreboard, over predictions, leaderboard, moderated fan chat, and AI match Q&A.',
   icons: {

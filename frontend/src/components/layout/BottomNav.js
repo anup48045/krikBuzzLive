@@ -13,13 +13,11 @@ export default function BottomNav() {
     { href: '/', label: 'Matches', Icon: Home },
     { href: '/match/demo', label: 'Demo Live', Icon: Radio },
     { href: '/leaderboard/demo', label: 'Leaders', Icon: Trophy },
-    isAdmin
-      ? { href: '/admin', label: 'Admin', Icon: Shield }
-      : {
-        href: isAuthenticated ? '/profile' : '/login',
-        label: isAuthenticated ? 'Profile' : 'Log in',
-        Icon: User,
-      },
+    {
+      href: isAuthenticated ? '/profile' : '/login',
+      label: isAuthenticated ? 'Profile' : 'Log in',
+      Icon: User,
+    },
   ];
 
   return (
