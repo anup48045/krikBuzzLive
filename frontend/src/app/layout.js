@@ -2,6 +2,7 @@ import './globals.css';
 import { AuthProvider } from '@/store/authStore';
 import Header from '@/components/layout/Header';
 import BottomNav from '@/components/layout/BottomNav';
+import PwaRegister from '@/components/layout/PwaRegister';
 
 export const metadata = {
   title: 'KrikBuzz — Real-Time Cricket Experience',
@@ -30,6 +31,7 @@ export default function RootLayout({ children }) {
     <html lang="en">
       <body className="min-h-screen bg-[#121316] text-slate-50 antialiased">
         <AuthProvider>
+          <PwaRegister />
           {/* Full-bleed cricket stadium night background across all pages */}
           <div
             aria-hidden="true"

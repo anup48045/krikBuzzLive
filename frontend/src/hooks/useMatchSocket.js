@@ -12,6 +12,68 @@ import {
 import { computeScoreFromBalls } from '@/utils/formatScore';
 
 const MAX_BACKOFF_MS = 30000;
+const OFFLINE_CACHE_PREFIX = 'krikbuzz_offline_match_v1_';
+const WICKET_ALERTS_KEY = 'krikbuzz_wicket_alerts_v1';
+
+function readOfflineSnapshot(matchId) {
+  if (typeof window === 'undefined' || !matchId) return null;
+  try {
+    const raw = window.localStorage.getItem(`${OFFLINE_CACHE_PREFIX}${matchId}`);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeOfflineSnapshot(matchId, data) {
+  if (typeof window === 'undefined' || !matchId) return;
+  try {
+    window.localStorage.setItem(
+      `${OFFLINE_CACHE_PREFIX}${matchId}`,
+      JSON.stringify({
+        match: data.match,
+        balls: Array.isArray(data.balls) ? data.balls.slice(-150) : [],
+        savedAt: Date.now(),
+      })
+    );
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+async function notifyWicket(ball, matchTitle) {
+  if (typeof window === 'undefined' || !('Notification' in window)) return;
+  if (Notification.permission !== 'granted') return;
+
+  const title = `WICKET! ${matchTitle || 'Live Match'}`;
+  const scoreText = ball?.score
+    ? ` — ${ball.score.runs}/${ball.score.wickets} (${ball.score.overs} ov)`
+    : '';
+  const mode = ball?.wicketType ? ` (${ball.wicketType})` : '';
+  const body = `${ball?.bowlerName || 'Bowler'} dismisses ${
+    ball?.batterName || 'Batter'
+  }${mode}${scoreText}`;
+
+  const options = {
+    body,
+    icon: '/images/krikBuzzIcon.png',
+    badge: '/images/krikBuzzIcon.png',
+    tag: `wicket-${ball.seq}`,
+  };
+
+  try {
+    if ('serviceWorker' in navigator) {
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (reg) {
+        await reg.showNotification(title, options);
+        return;
+      }
+    }
+    new Notification(title, options);
+  } catch {
+    // ignore notification errors in restricted contexts
+  }
+}
 
 /**
  * Connects to a match via REST bootstrap + WebSocket with sequence-based replay,
@@ -24,9 +86,15 @@ export function useMatchSocket(matchId) {
   const [connectionState, setConnectionState] = useState('reconnecting'); // 'live' | 'reconnecting' | 'offline'
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [usingOfflineCache, setUsingOfflineCache] = useState(false);
   const [lastScoredSeq, setLastScoredSeq] = useState(0);
+  const [notificationsSupported, setNotificationsSupported] = useState(false);
+  const [wicketAlertsEnabled, setWicketAlertsEnabled] = useState(false);
 
   const lastSeqRef = useRef(0);
+  const lastNotifiedSeqRef = useRef(0);
+  const wicketAlertsRef = useRef(false);
+  const matchTitleRef = useRef('');
   const socketRef = useRef(null);
   const reconnectTimerRef = useRef(null);
   const attemptRef = useRef(0);
@@ -117,6 +185,7 @@ export function useMatchSocket(matchId) {
         }
 
         setBalls((prev) => mergeBallsIdempotent(prev, [payload]));
+        setUsingOfflineCache(false);
         if (payload.score) {
           setMatch((prev) =>
             prev
@@ -128,6 +197,14 @@ export function useMatchSocket(matchId) {
                 }
               : prev
           );
+        }
+        if (
+          payload.isWicket &&
+          wicketAlertsRef.current &&
+          incomingSeq > lastNotifiedSeqRef.current
+        ) {
+          lastNotifiedSeqRef.current = incomingSeq;
+          notifyWicket(payload, matchTitleRef.current);
         }
         // Update lastSeq only after processing the ball
         lastSeqRef.current = Math.max(lastSeqRef.current, incomingSeq);
@@ -235,18 +312,29 @@ export function useMatchSocket(matchId) {
       const sorted = mergeBallsIdempotent([], initialBalls);
       setBalls(sorted);
       setChatMessages(Array.isArray(initialChat) ? initialChat : []);
+      setUsingOfflineCache(false);
 
       if (sorted.length > 0) {
         lastSeqRef.current = sorted[sorted.length - 1].seq;
+        lastNotifiedSeqRef.current = sorted[sorted.length - 1].seq;
       } else {
         lastSeqRef.current = 0;
+        lastNotifiedSeqRef.current = 0;
       }
 
       setLoading(false);
       connectSocket();
     } catch (err) {
       if (unmountedRef.current) return;
-      setError(err?.message || 'Failed to load match data.');
+      const cached = readOfflineSnapshot(matchId);
+      if (cached && (cached.match || (cached.balls && cached.balls.length > 0))) {
+        setMatch(cached.match || null);
+        setBalls(cached.balls || []);
+        setUsingOfflineCache(true);
+        setError(null);
+      } else {
+        setError(err?.message || 'Failed to load match data.');
+      }
       setLoading(false);
       setConnectionState(
         typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'reconnecting'
@@ -289,6 +377,46 @@ export function useMatchSocket(matchId) {
       }
     };
   }, [bootstrap, connectSocket]);
+
+  // Sync offline scorecard cache whenever match or balls update
+  useEffect(() => {
+    matchTitleRef.current = match?.title || matchId;
+    if (match || balls.length > 0) {
+      writeOfflineSnapshot(matchId, { match, balls });
+    }
+  }, [matchId, match, balls]);
+
+  // Initialize wicket push notification state on client
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('Notification' in window)) return;
+    setNotificationsSupported(true);
+    const saved = window.localStorage.getItem(WICKET_ALERTS_KEY) === 'true';
+    const enabled = saved && Notification.permission === 'granted';
+    setWicketAlertsEnabled(enabled);
+    wicketAlertsRef.current = enabled;
+  }, []);
+
+  const toggleWicketAlerts = useCallback(async () => {
+    if (typeof window === 'undefined' || !('Notification' in window)) return;
+
+    if (wicketAlertsEnabled) {
+      setWicketAlertsEnabled(false);
+      wicketAlertsRef.current = false;
+      window.localStorage.setItem(WICKET_ALERTS_KEY, 'false');
+      return;
+    }
+
+    let permission = Notification.permission;
+    if (permission === 'default') {
+      permission = await Notification.requestPermission();
+    }
+
+    if (permission === 'granted') {
+      setWicketAlertsEnabled(true);
+      wicketAlertsRef.current = true;
+      window.localStorage.setItem(WICKET_ALERTS_KEY, 'true');
+    }
+  }, [wicketAlertsEnabled]);
 
   const addApprovedChatMessage = useCallback((message) => {
     setChatMessages((prev) => appendChatMessageIdempotent(prev, message));
@@ -362,10 +490,14 @@ export function useMatchSocket(matchId) {
     connectionState,
     loading,
     error,
+    usingOfflineCache,
     liveScore,
     currentInnings,
     completedOversCount,
     lastScoredSeq,
+    notificationsSupported,
+    wicketAlertsEnabled,
+    toggleWicketAlerts,
     retryBootstrap: bootstrap,
     addApprovedChatMessage,
     updateChatMessageLocal,

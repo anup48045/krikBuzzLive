@@ -40,10 +40,14 @@ export default function MatchPage({ params }) {
     connectionState,
     loading,
     error,
+    usingOfflineCache,
     liveScore,
     currentInnings,
     completedOversCount,
     lastScoredSeq,
+    notificationsSupported,
+    wicketAlertsEnabled,
+    toggleWicketAlerts,
     retryBootstrap,
     addApprovedChatMessage,
     updateChatMessageLocal,
@@ -87,6 +91,15 @@ export default function MatchPage({ params }) {
         </Link>
       </div>
 
+      {usingOfflineCache && (
+        <div
+          role="status"
+          className="rounded-xl border border-indigo-500/40 bg-indigo-500/15 px-4 py-2.5 text-xs text-indigo-200"
+        >
+          Offline mode — displaying your last saved scorecard and ball feed. Live updates will resume when you reconnect.
+        </div>
+      )}
+
       {error && (
         <div
           role="alert"
@@ -119,6 +132,9 @@ export default function MatchPage({ params }) {
         currentInnings={currentInnings}
         latestBall={latestBall}
         connectionState={connectionState}
+        notificationsSupported={notificationsSupported}
+        wicketAlertsEnabled={wicketAlertsEnabled}
+        onToggleWicketAlerts={toggleWicketAlerts}
       />
 
       <OverSummary balls={balls} currentInnings={activeInnings} />

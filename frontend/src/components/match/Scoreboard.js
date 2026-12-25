@@ -1,5 +1,6 @@
 'use client';
 
+import { Bell, BellOff } from 'lucide-react';
 import ConnectionStatus from '@/components/layout/ConnectionStatus';
 import { formatRunRate } from '@/utils/formatScore';
 
@@ -10,6 +11,9 @@ export default function Scoreboard({
   currentInnings,
   latestBall,
   connectionState,
+  notificationsSupported = false,
+  wicketAlertsEnabled = false,
+  onToggleWicketAlerts,
 }) {
   const title = match?.title || `Match ${matchId}`;
   const teamA = match?.teamA?.shortName || match?.teamA?.name || 'Team A';
@@ -52,7 +56,40 @@ export default function Scoreboard({
             </span>
           )}
         </div>
-        <ConnectionStatus state={connectionState} />
+        <div className="flex items-center gap-2">
+          {notificationsSupported && (
+            <button
+              type="button"
+              onClick={onToggleWicketAlerts}
+              aria-pressed={wicketAlertsEnabled}
+              aria-label={
+                wicketAlertsEnabled
+                  ? 'Disable wicket push notifications'
+                  : 'Enable wicket push notifications'
+              }
+              title={
+                wicketAlertsEnabled
+                  ? 'Wicket notifications: On'
+                  : 'Enable wicket notifications'
+              }
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors ${
+                wicketAlertsEnabled
+                  ? 'border-sky-500/40 bg-sky-500/15 text-sky-300'
+                  : 'border-slate-700 bg-slate-800/70 text-slate-300 hover:border-slate-600 hover:text-white'
+              }`}
+            >
+              {wicketAlertsEnabled ? (
+                <Bell className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <BellOff className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              <span className="hidden sm:inline">
+                {wicketAlertsEnabled ? 'Wicket Alerts On' : 'Wicket Alerts'}
+              </span>
+            </button>
+          )}
+          <ConnectionStatus state={connectionState} />
+        </div>
       </div>
 
       <div className="mt-3 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
