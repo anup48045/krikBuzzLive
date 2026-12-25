@@ -63,7 +63,7 @@ export default function BallFeed({
         aria-label="Loading ball-by-ball feed"
       >
         <Loader2 className="h-6 w-6 animate-spin text-sky-400" aria-hidden="true" />
-        <p className="text-sm">Loading ball-by-ball feed...</p>
+        <p className="text-sm">Loading Live Match Updates...</p>
       </div>
     );
   }
@@ -86,7 +86,7 @@ export default function BallFeed({
       <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-slate-800 px-4">
         <div className="flex min-w-0 items-center gap-2.5">
           <h2 className="truncate text-sm font-semibold text-white">
-            Ball-by-Ball Commentary
+            Live Match Updates
           </h2>
           {liveScore && (
             <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-sky-500/30 bg-sky-500/10 px-2.5 py-1 text-xs font-bold tabular-nums text-sky-300">
@@ -107,11 +107,10 @@ export default function BallFeed({
           onClick={scrollToLatest}
           tabIndex={userScrolledDown ? 0 : -1}
           aria-hidden={!userScrolledDown}
-          className={`inline-flex h-9 shrink-0 items-center gap-1 rounded-lg bg-sky-500/20 px-2.5 text-xs font-semibold text-sky-300 transition-opacity hover:bg-sky-500/30 ${
-            userScrolledDown
+          className={`inline-flex h-9 shrink-0 items-center gap-1 rounded-lg bg-sky-500/20 px-2.5 text-xs font-semibold text-sky-300 transition-opacity hover:bg-sky-500/30 ${userScrolledDown
               ? 'opacity-100'
               : 'pointer-events-none opacity-0'
-          }`}
+            }`}
         >
           <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Latest ball</span>
