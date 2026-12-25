@@ -6,6 +6,8 @@ import {
   AlertCircle,
   Loader2,
   MessageSquare,
+  Mic,
+  MicOff,
   Send,
   ShieldAlert,
   Trash2,
@@ -35,7 +37,27 @@ export default function ChatPanel({
   const [clearing, setClearing] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const [feedback, setFeedback] = useState(null);
+  const [voiceInputSupported, setVoiceInputSupported] = useState(false);
+  const [listening, setListening] = useState(false);
   const listRef = useRef(null);
+  const recognitionRef = useRef(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const SpeechRec =
+      window.SpeechRecognition || window.webkitSpeechRecognition;
+    setVoiceInputSupported(Boolean(SpeechRec));
+
+    return () => {
+      if (recognitionRef.current) {
+        try {
+          recognitionRef.current.stop();
+        } catch {
+          // ignore
+        }
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (listRef.current) {
@@ -43,11 +65,10 @@ export default function ChatPanel({
     }
   }, [messages.length]);
 
-  async function handleSend(e) {
-    e.preventDefault();
+  async function submitChatText(rawText) {
     if (!isAuthenticated || sending) return;
 
-    const trimmed = text.trim();
+    const trimmed = rawText.trim();
     if (!trimmed) {
       setFeedback({
         type: 'error',
@@ -95,6 +116,77 @@ export default function ChatPanel({
       }
     } finally {
       setSending(false);
+    }
+  }
+
+  async function handleSend(e) {
+    e.preventDefault();
+    await submitChatText(text);
+  }
+
+  function toggleVoiceInput() {
+    if (!voiceInputSupported || sending) return;
+
+    if (listening && recognitionRef.current) {
+      try {
+        recognitionRef.current.stop();
+      } catch {
+        // ignore
+      }
+      setListening(false);
+      return;
+    }
+
+    const SpeechRec =
+      window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) return;
+
+    setFeedback(null);
+    const recognition = new SpeechRec();
+    recognition.lang = 'en-IN';
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 1;
+
+    recognition.onstart = () => setListening(true);
+
+    recognition.onresult = (event) => {
+      const result = event.results[event.results.length - 1];
+      const transcript = result?.[0]?.transcript || '';
+      setText(transcript.slice(0, MAX_CHAT_LENGTH));
+      if (result?.isFinal && transcript.trim()) {
+        setListening(false);
+        submitChatText(transcript.slice(0, MAX_CHAT_LENGTH));
+      }
+    };
+
+    recognition.onerror = (event) => {
+      setListening(false);
+      if (event?.error === 'not-allowed') {
+        setFeedback({
+          type: 'error',
+          message: 'Microphone permission was denied. Please allow mic access.',
+        });
+      } else if (event?.error !== 'aborted') {
+        setFeedback({
+          type: 'error',
+          message: 'Could not capture voice input. Please try again.',
+        });
+      }
+    };
+
+    recognition.onend = () => {
+      setListening(false);
+    };
+
+    recognitionRef.current = recognition;
+    try {
+      recognition.start();
+    } catch {
+      setListening(false);
+      setFeedback({
+        type: 'error',
+        message: 'Unable to start voice recognition.',
+      });
     }
   }
 
@@ -220,11 +312,10 @@ export default function ChatPanel({
         {feedback && (
           <div
             role="alert"
-            className={`mb-3 flex items-start gap-2 rounded-xl border p-3 text-xs ${
-              feedback.type === 'moderation'
+            className={`mb-3 flex items-start gap-2 rounded-xl border p-3 text-xs ${feedback.type === 'moderation'
                 ? 'border-indigo-500/40 bg-indigo-500/10 text-indigo-200'
                 : 'border-rose-500/40 bg-rose-500/10 text-rose-200'
-            }`}
+              }`}
           >
             {feedback.type === 'moderation' ? (
               <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-indigo-400" aria-hidden="true" />
@@ -236,8 +327,8 @@ export default function ChatPanel({
                 {feedback.type === 'moderation'
                   ? 'Moderation notice: '
                   : feedback.type === 'rate_limit'
-                  ? 'Rate limit: '
-                  : 'Error: '}
+                    ? 'Rate limit: '
+                    : 'Error: '}
               </strong>
               {feedback.message}
             </span>
@@ -265,9 +356,31 @@ export default function ChatPanel({
               value={text}
               onChange={(e) => setText(e.target.value)}
               maxLength={MAX_CHAT_LENGTH}
-              placeholder="Share your reaction..."
+              placeholder={
+                listening ? 'Listening... speak your message' : 'Share your reaction...'
+              }
               className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-900/80 px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:border-sky-400 focus:outline-none"
             />
+            {voiceInputSupported && (
+              <button
+                type="button"
+                disabled={sending}
+                onClick={toggleVoiceInput}
+                aria-pressed={listening}
+                aria-label={listening ? 'Stop voice input' : 'Dictate chat message'}
+                title={listening ? 'Stop listening' : 'Speak chat message'}
+                className={`inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl border transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${listening
+                    ? 'border-rose-500/60 bg-rose-500/20 text-rose-300 animate-pulse'
+                    : 'border-slate-700 bg-slate-800 text-slate-200 hover:border-sky-500/50 hover:text-white'
+                  }`}
+              >
+                {listening ? (
+                  <MicOff className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Mic className="h-4 w-4" aria-hidden="true" />
+                )}
+              </button>
+            )}
             <button
               type="submit"
               disabled={sending}
