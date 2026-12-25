@@ -104,3 +104,21 @@ def test_langchain_lcel_chain_with_fake_model():
     )
     output = asyncio.run(run_langchain_chain(ASK_PROMPT, inputs, model_override=fake_llm))
     assert output == "Example Batter leads with 52 runs."
+
+
+def test_hf_api_response_merging():
+    from app.services.hinglish_moderator import _merge_hf_predictions, moderate_with_rules
+
+    rules_ok = moderate_with_rules("Some borderline message", 0.70)
+    merged = _merge_hf_predictions(
+        [
+            {"label": "profanity_vulgarity", "score": 0.91},
+            {"label": "non_toxic", "score": 0.09},
+        ],
+        rules_ok,
+        0.70,
+        "darelphilip/hinglish-toxicity-roberta-api+rules",
+    )
+    assert merged.approved is False
+    assert "hf_profanity_vulgarity" in merged.labels
+    assert merged.model == "darelphilip/hinglish-toxicity-roberta-api+rules"

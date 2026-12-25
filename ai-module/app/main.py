@@ -32,7 +32,15 @@ async def lifespan(app: FastAPI):
     logger.info("[ModelLoader] Moderation Rules: READY (calibrated Hinglish + English rules)")
 
     if settings.enable_hf_model:
-        load_moderation_pipeline()
+        if settings.use_hf_api:
+            token_state = "configured" if settings.hf_api_token else "missing HF_TOKEN"
+            logger.info(
+                "[ModelLoader] HF moderation: API mode (%s, token=%s, 0 MB local RAM)",
+                settings.hf_inference_url,
+                token_state,
+            )
+        else:
+            load_moderation_pipeline()
     else:
         logger.info("[ModelLoader] HF moderation model: DISABLED (ENABLE_HF_MODEL=false)")
 
