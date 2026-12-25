@@ -1,8 +1,24 @@
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, '') || 'http://localhost:5000';
 
-export const WS_BASE_URL =
-  process.env.NEXT_PUBLIC_WS_URL?.replace(/\/$/, '') || 'ws://localhost:5000';
+function resolveWsBaseUrl() {
+  const configured =
+    process.env.NEXT_PUBLIC_WS_URL?.replace(/\/$/, '') ||
+    API_BASE_URL.replace(/^http/, 'ws');
+
+  // Browsers block ws:// on HTTPS pages (Mixed Content); upgrade to wss:// automatically.
+  if (
+    typeof window !== 'undefined' &&
+    window.location?.protocol === 'https:' &&
+    configured.startsWith('ws://')
+  ) {
+    return configured.replace(/^ws:\/\//, 'wss://');
+  }
+
+  return configured;
+}
+
+export const WS_BASE_URL = resolveWsBaseUrl();
 
 export const AUTH_STORAGE_KEY = 'krikbuzz_auth_v1';
 
