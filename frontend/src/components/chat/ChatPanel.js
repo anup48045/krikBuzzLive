@@ -230,7 +230,7 @@ export default function ChatPanel({
   return (
     <section
       aria-labelledby="chat-heading"
-      className="flex h-[clamp(280px,calc(100dvh-430px),440px)] flex-col rounded-2xl border border-slate-800 bg-[#1c1e22] lg:h-full"
+      className="flex h-[calc(100dvh-195px)] min-h-[440px] flex-col rounded-2xl border border-slate-800 bg-[#1c1e22] lg:h-full lg:min-h-0"
     >
       <div className="flex items-center justify-between gap-2 border-b border-slate-800 px-4 py-3">
         <div className="flex items-center gap-2">
@@ -313,8 +313,8 @@ export default function ChatPanel({
           <div
             role="alert"
             className={`mb-3 flex items-start gap-2 rounded-xl border p-3 text-xs ${feedback.type === 'moderation'
-                ? 'border-indigo-500/40 bg-indigo-500/10 text-indigo-200'
-                : 'border-rose-500/40 bg-rose-500/10 text-rose-200'
+              ? 'border-indigo-500/40 bg-indigo-500/10 text-indigo-200'
+              : 'border-rose-500/40 bg-rose-500/10 text-rose-200'
               }`}
           >
             {feedback.type === 'moderation' ? (
@@ -370,8 +370,8 @@ export default function ChatPanel({
                 aria-label={listening ? 'Stop voice input' : 'Dictate chat message'}
                 title={listening ? 'Stop listening' : 'Speak chat message'}
                 className={`inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl border transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${listening
-                    ? 'border-rose-500/60 bg-rose-500/20 text-rose-300 animate-pulse'
-                    : 'border-slate-700 bg-slate-800 text-slate-200 hover:border-sky-500/50 hover:text-white'
+                  ? 'border-rose-500/60 bg-rose-500/20 text-rose-300 animate-pulse'
+                  : 'border-slate-700 bg-slate-800 text-slate-200 hover:border-sky-500/50 hover:text-white'
                   }`}
               >
                 {listening ? (

@@ -167,7 +167,7 @@ export default function AskMatchPanel({ matchId }) {
   return (
     <section
       aria-labelledby="ask-match-heading"
-      className="flex h-[clamp(280px,calc(100dvh-430px),440px)] flex-col rounded-2xl border border-slate-800 bg-[#1c1e22] p-4 sm:p-5 lg:h-full"
+      className="flex h-[calc(100dvh-195px)] min-h-[440px] flex-col rounded-2xl border border-slate-800 bg-[#1c1e22] p-4 sm:p-5 lg:h-full lg:min-h-0"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
