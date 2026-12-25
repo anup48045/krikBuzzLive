@@ -88,8 +88,8 @@ Verify health: `GET http://localhost:8000/health` -> `{"status":"ok"}`.
 cd backend
 npm install
 copy .env.example .env
-# Seed the admin user and demo match
-npm run seed:admin
+# Seed the admin & fan users and demo match
+npm run seed:user
 npm run seed:demo
 # Start API + WebSocket server + Demo simulator
 npm run dev
@@ -114,8 +114,8 @@ Open [http://localhost:3000](http://localhost:3000) (or jump directly to [http:/
 
 | Role | Email | Password | Notes |
 | --- | --- | --- | --- |
-| **Admin** | `admin@krikbuzz.local` | `AdminPassword123!` | Seeded via `npm run seed:admin` (from `backend/.env`); unlocks `/admin` simulator controls |
-| **Fan** | `aditya123@gmail.com` | `fanpassword` | Public signup always creates a `fan` role (`POST /api/auth/signup`) |
+| **Admin** | `admin@krikbuzz.local` | `AdminPassword123!` | Seeded via `npm run seed:user` (from `backend/.env`); unlocks `/admin` simulator controls |
+| **Fan** | `fan@krikbuzz.local` | `FanPassword123!` | Seeded as `Aditya` via `npm run seed:user` (or sign up via `/signup` for new `fan` accounts) |
 
 ---
 
