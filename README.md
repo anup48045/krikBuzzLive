@@ -49,7 +49,7 @@ SIMULATOR_OVER_PAUSE_MS=5000
 
 ```env
 AI_PORT=8000
-LLM_PROVIDER=deterministic
+LLM_PROVIDER=replace-me
 LLM_API_KEY=replace-me
 LLM_MODEL=model_name
 # Optional for OpenAI-compatible providers such as BazaarLink:
