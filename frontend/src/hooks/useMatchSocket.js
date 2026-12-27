@@ -100,6 +100,7 @@ export function useMatchSocket(matchId) {
   const attemptRef = useRef(0);
   const reconcilingRef = useRef(false);
   const unmountedRef = useRef(false);
+  const sessionTokenRef = useRef(0);
 
   const reconcileGap = useCallback(
     async (fromSeq) => {
@@ -125,8 +126,8 @@ export function useMatchSocket(matchId) {
     [matchId]
   );
 
-  const connectSocket = useCallback(() => {
-    if (!matchId || unmountedRef.current) return;
+  const connectSocket = useCallback((token = sessionTokenRef.current) => {
+    if (!matchId || unmountedRef.current || token !== sessionTokenRef.current) return;
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       setConnectionState('offline');
       return;
@@ -153,13 +154,20 @@ export function useMatchSocket(matchId) {
     socketRef.current = ws;
 
     ws.onopen = () => {
-      if (unmountedRef.current) return;
+      if (unmountedRef.current || token !== sessionTokenRef.current) {
+        try {
+          ws.close();
+        } catch {
+          // ignore
+        }
+        return;
+      }
       attemptRef.current = 0;
       setConnectionState('live');
     };
 
     ws.onmessage = (event) => {
-      if (unmountedRef.current) return;
+      if (unmountedRef.current || token !== sessionTokenRef.current) return;
       let payload;
       try {
         payload = JSON.parse(event.data);
@@ -269,7 +277,7 @@ export function useMatchSocket(matchId) {
     };
 
     ws.onclose = () => {
-      if (unmountedRef.current) return;
+      if (unmountedRef.current || token !== sessionTokenRef.current) return;
       if (typeof navigator !== 'undefined' && navigator.onLine === false) {
         setConnectionState('offline');
         return;
@@ -293,6 +301,7 @@ export function useMatchSocket(matchId) {
 
   const bootstrap = useCallback(async () => {
     if (!matchId) return;
+    const token = ++sessionTokenRef.current;
     setLoading(true);
     setError(null);
 
@@ -303,7 +312,7 @@ export function useMatchSocket(matchId) {
         getChatMessages(matchId).catch(() => []),
       ]);
 
-      if (unmountedRef.current) return;
+      if (unmountedRef.current || token !== sessionTokenRef.current) return;
 
       const foundMatch =
         matchesList.find((m) => m.id === matchId || m.matchKey === matchId) || null;
@@ -323,9 +332,9 @@ export function useMatchSocket(matchId) {
       }
 
       setLoading(false);
-      connectSocket();
+      connectSocket(token);
     } catch (err) {
-      if (unmountedRef.current) return;
+      if (unmountedRef.current || token !== sessionTokenRef.current) return;
       const cached = readOfflineSnapshot(matchId);
       if (cached && (cached.match || (cached.balls && cached.balls.length > 0))) {
         setMatch(cached.match || null);
@@ -363,6 +372,7 @@ export function useMatchSocket(matchId) {
 
     return () => {
       unmountedRef.current = true;
+      sessionTokenRef.current += 1;
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
       if (reconnectTimerRef.current) {

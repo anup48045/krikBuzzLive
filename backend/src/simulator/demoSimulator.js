@@ -111,6 +111,16 @@ class DemoSimulator {
       }
       if (!match) return null;
 
+      const now = Date.now();
+      const minGapMs = Math.max(0, env.simulatorIntervalMs - 250);
+      if (
+        this.running &&
+        match.updatedAt &&
+        now - new Date(match.updatedAt).getTime() < minGapMs
+      ) {
+        return null;
+      }
+
       match = await this.transitionIfNeeded(match);
 
       const forceLegal = this.consecutiveIllegal >= 1;
@@ -151,7 +161,7 @@ class DemoSimulator {
         result.score.legalBalls % 6 === 0;
 
       const nextDelay =
-        completedOver && env.simulatorOverPauseMs > 0
+        completedOver
           ? env.simulatorOverPauseMs
           : env.simulatorIntervalMs;
       this.scheduleNext(nextDelay);
