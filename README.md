@@ -41,7 +41,8 @@ JWT_EXPIRES_IN=7d
 FRONTEND_URL=http://localhost:3000
 AI_SERVICE_URL=http://localhost:8000
 REDIS_URL=redis://localhost:6379
-SIMULATOR_INTERVAL_MS=2500
+SIMULATOR_INTERVAL_MS=10000
+SIMULATOR_OVER_PAUSE_MS=30000
 ADMIN_EMAIL=admin@krikbuzz.local
 ADMIN_PASSWORD=AdminPassword123!
 ADMIN_NAME=Match Admin
@@ -54,9 +55,15 @@ AI_PORT=8000
 LLM_PROVIDER=deterministic
 LLM_API_KEY=replace-me
 LLM_MODEL=model_name
-MODERATION_MODEL=moderation_model_name
+# Optional for OpenAI-compatible providers such as BazaarLink:
+# LLM_PROVIDER=bazaarlink
+# LLM_MODEL=qwen3.7-flash
+# LLM_BASE_URL=https://api.bazaarlink.ai/v1
+MODERATION_MODEL=darelphilip/hinglish-toxicity-roberta
 MODERATION_THRESHOLD=0.70
-ENABLE_HF_MODEL=false
+ENABLE_HF_MODEL=true
+USE_HF_API=true
+HF_TOKEN=replace-with-your-huggingface-token
 ```
 
 ### 3. Frontend (`frontend/.env.example`)
@@ -127,24 +134,26 @@ Open [http://localhost:3000](http://localhost:3000) (or jump directly to [http:/
 | --- | --- | --- |
 | Authentication & Roles | Done | Signup/login, JWT bearer auth, `fan`/`admin` middleware |
 | Match Listing & `demo` Match | Done | Always-live `demo` match seeded on startup |
-| Continuous Simulator | Done | Generates deliveries every ~3s, handles legal/illegal balls & innings loops |
+| Continuous Simulator | Done | Generates deliveries continuously (`SIMULATOR_INTERVAL_MS`), handles legal/illegal balls, 2nd-innings target & innings loops |
 | Score Calculation | Done | Runs, wickets, overs (`legalBalls`), run rate; wides/no-balls do not increment legal balls |
 | MongoDB Persistence | Done | `User`, `Match`, `Ball`, `Prediction`, `ChatMessage` with required indexes |
 | Realtime WebSocket + Replay | Done | `/ws?matchId=demo&since=N` race-safe replay-before-live + client gap recovery |
 | Over Predictions | Done | `0-5`, `6-10`, `11+`, server-side lock at over start, idempotent `10 / 3 / 0` scoring |
 | Live Leaderboard | Done | Ranked by points desc, exact predictions desc, earliest score achievement |
-| Fan Chat & Moderation | Done | Rate limit (5 msgs / 10s), Hinglish moderation, HTTP `422` rejection |
+| Fan Chat & Moderation | Done | Rate limit (5 msgs / 10s), Hinglish moderation, HTTP `422` rejection, persisted history, owner edit/delete & admin clear |
 | Async AI Commentary | Done | Queued after ball persistence; never blocks score delivery |
 | Ask the Match | Done | Data-grounded answers from MongoDB; refuses unsupported questions |
 | Mobile-First Web UI | Done | Responsive layout, Live/Reconnecting/Offline states, accessible labels & focus |
 
-### P1 / P2 — Optional Enhancements
+### P1 / P2 — Implemented Bonus & Planned Scale-out
 
 | Area | Status | Notes |
 | --- | --- | --- |
-| Redis Pub/Sub multi-instance fan-out | Planned | Optional scale-out beyond single-instance MVP |
-| AI Innings Summary (3 highlights) | Planned | P1 enhancement |
-| PWA Push Notifications / Voice Q&A | Planned | Basic `manifest.json` included; push/voice deferred |
+| Voice "Ask the Match" & Voice Chat | **Done** | Web Speech API mic input (`AskMatchPanel.js`, `ChatPanel.js`) + spoken answers (`speechSynthesis`) |
+| Wicket Push Notifications | **Done** | Opt-in **Wicket Alerts** toggle in `Scoreboard.js` using Notification API + Service Worker |
+| Offline PWA Scorecard | **Done** | `public/sw.js` network-first cache + `localStorage` scorecard/ball feed fallback |
+| Redis Pub/Sub multi-instance fan-out | Planned | Optional G1 scale-out beyond single-instance MVP |
+| AI Innings Summary (3 highlights) | Planned | Optional G2 enhancement |
 
 ---
 
@@ -173,6 +182,6 @@ Open [http://localhost:3000](http://localhost:3000) (or jump directly to [http:/
 | Component | Purpose | Implementation & Guardrails |
 | --- | --- | --- |
 | **Development Assistant** | Architecture, scaffolding, UI, backend API, tests & debugging | Generated code across `frontend/`, `backend/`, and `ai-module/` with automated test and build verification |
-| **Chat Moderation (`POST /moderate`)** | Filter toxic/abusive Hinglish & English chat before persistence | Normalizes leetspeak/obfuscation (`text_normalizer.py`), allows normal cricket criticism, rejects slurs/threats (`HTTP 422`), supports optional HuggingFace pipeline (`ENABLE_HF_MODEL=true`) |
-| **Ball Commentary (`POST /commentary`)** | Generate concise 1-line delivery commentary asynchronously | Queued via `setImmediate` (`commentaryQueue.js`) after ball persistence and WS broadcast; deterministic fact-grounded fallback when `LLM_API_KEY` is unconfigured |
-| **Ask the Match (`POST /ask`)** | Answer fan questions from persisted match data | Backend queries MongoDB (`ask-match.service.js`) for exact facts first; AI module validates numeric claims against supplied `facts` (`validate_numeric_claims`) and refuses unsupported questions |
+| **Chat Moderation (`POST /moderate`)** | Filter toxic/abusive Hinglish & English chat before persistence | Normalizes leetspeak/obfuscation (`text_normalizer.py`), allows normal cricket criticism, rejects slurs/threats (`HTTP 422`), combines HuggingFace Inference API (`darelphilip/hinglish-toxicity-roberta`, 0 MB local RAM) with calibrated rules |
+| **Ball Commentary (`POST /commentary`)** | Generate concise 1-line delivery commentary asynchronously | Queued via `setImmediate` (`commentaryQueue.js`) after ball persistence and WS broadcast; deterministic fact-grounded commentary in `commentary_generator.py` (0 LLM tokens, non-blocking) |
+| **Ask the Match (`POST /ask`)** | Answer fan questions from persisted match data | Backend queries MongoDB (`ask-match.service.js`) for exact facts first; `ask_generator.py` uses deterministic FAQ templates first (0 LLM tokens) and LangChain LCEL LLM fallback (`bazaarlink`/`openai`/`gemini`/`groq`) with `validate_numeric_claims()` guardrails |

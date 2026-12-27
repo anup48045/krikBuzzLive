@@ -21,7 +21,7 @@
 │   Mongoose    │   │               │   │   AI Module      │
 │ Users, Match, │   │ Generates     │   │ /moderate        │
 │ Ball, Pred,   │   │ deliveries    │   │ /commentary      │
-│ ChatMessage   │   │ (~every 3s)   │   │ /ask             │
+│ ChatMessage   │   │ (configurable)│   │ /ask (LangChain) │
 └───────────────┘   └───────────────┘   └──────────────────┘
 ```
 
@@ -39,12 +39,12 @@
 ## 3. Data Model (MongoDB / Mongoose)
 
 - **`User`** (`backend/src/models/User.js`): `name`, `email` (unique, lowercase), `passwordHash` (`select: false`), `role` (`"fan" | "admin"`, public signup always sets `"fan"`).
-- **`Match`** (`backend/src/models/Match.js`): `matchKey` (unique, `"demo"`), `title`, `teamA`, `teamB`, `status` (`"live" | "completed" | "upcoming"`), `currentInnings`, `battingTeam`, `bowlingTeam`, `currentScore`, `nextSeq` (atomic counter), `activeInningsStartSeq`, `matchCycleStartSeq`.
+- **`Match`** (`backend/src/models/Match.js`): `matchKey` (unique, `"demo"`), `title`, `teamA`, `teamB`, `status` (`"live" | "completed" | "upcoming"`), `currentInnings`, `battingTeam`, `bowlingTeam`, `target` (`Number | null`), `currentScore`, `nextSeq` (atomic counter), `activeInningsStartSeq`, `matchCycleStartSeq`.
 - **`Ball`** (`backend/src/models/Ball.js`): `matchId`, `seq`, `innings`, `over` (0-based), `ballInOver`, `batterName`, `bowlerName`, `runs { batter, extras, total }`, `extras { type, runs }`, `isWicket`, `wicketType`, `isLegalDelivery`, `commentary`.
   - Indexes: `{ matchId: 1, seq: 1 }` (unique), `{ matchId: 1, innings: 1, seq: 1 }`, `{ matchId: 1, innings: 1, over: 1 }`.
 - **`Prediction`** (`backend/src/models/Prediction.js`): `matchId`, `userId`, `innings`, `over`, `bucket` (`"0-5" | "6-10" | "11+"`), `status` (`"pending" | "scored"`), `actualRuns`, `points` (`10 | 3 | 0`).
   - Indexes: `{ matchId: 1, userId: 1, innings: 1, over: 1 }` (unique), `{ matchId: 1, points: -1 }`.
-- **`ChatMessage`** (`backend/src/models/ChatMessage.js`): `matchId`, `userId`, `userName`, `text`, `moderation { status, model, labels, scores }`, `createdAt`.
+- **`ChatMessage`** (`backend/src/models/ChatMessage.js`): `matchId`, `userId`, `userName`, `text`, `moderation { status, model, labels, scores }`, `createdAt`, `editedAt`.
   - Index: `{ matchId: 1, createdAt: -1 }`.
 
 ---
@@ -55,7 +55,7 @@ To prevent losing events between querying MongoDB for missed balls and subscribi
 
 1. Client connects to `/ws?matchId=<id>&since=<lastSeq>`.
 2. Server registers the socket session with `buffering = true` and a per-session `buffer = []`.
-3. Server queries persisted `Ball` documents with `seq > effectiveSince` sorted ascending and sends them.
+3. Server queries persisted `Ball` documents with `seq > effectiveSince` sorted ascending and sends them, along with recent persisted `ChatMessage` history.
 4. Server drains `session.buffer` in ascending `seq` order, skipping duplicates (`seq <= highestSentSeq`).
 5. Server sets `session.buffering = false` for normal live delivery.
 6. On the client (`frontend/src/hooks/useMatchSocket.js`), duplicate `seq <= lastSeq` events are ignored, gaps (`seq > lastSeq + 1`) trigger a REST reconciliation fetch (`GET /api/matches/:id/balls?since=<lastSeq>`), and disconnects reconnect using exponential backoff with jitter.
@@ -73,6 +73,15 @@ To prevent losing events between querying MongoDB for missed balls and subscribi
 
 ## 6. AI Module Pipeline (`ai-module/`)
 
-- **Chat Moderation (`POST /moderate`)**: Synchronous gate before saving/broadcasting chat. Normalizes Romanized Hinglish & leetspeak (`text_normalizer.py`) and classifies toxicity (`hinglish_moderator.py`). Rejected messages return HTTP `422` (`MESSAGE_REJECTED`) from Express without persistence.
-- **Ball Commentary (`POST /commentary`)**: Triggered asynchronously by `commentaryQueue.js` after `ball` persistence and broadcast. Updates `Ball.commentary` and emits `{ type: "commentary", seq, commentary }`.
-- **Ask the Match (`POST /ask`)**: Express (`ask-match.service.js`) queries MongoDB to build a `facts` payload for supported intents (`top_scorer`, `top_bowler`, `team_total`, `wickets`, `run_rate`, `current_over`, `recent_balls`). Unsupported questions or empty facts return a clear refusal without invoking hallucinated stats.
+- **Chat Moderation (`POST /moderate`)**: Synchronous gate before saving/broadcasting chat. Normalizes Romanized Hinglish & leetspeak (`text_normalizer.py`) and combines the HuggingFace Inference API (`darelphilip/hinglish-toxicity-roberta`, 0 MB local RAM) with calibrated rules (`hinglish_moderator.py`). Rejected messages return HTTP `422` (`MESSAGE_REJECTED`) from Express without persistence.
+- **Ball Commentary (`POST /commentary`)**: Triggered asynchronously by `commentaryQueue.js` after `ball` persistence and broadcast; uses deterministic fact-grounded commentary (`commentary_generator.py`), updates `Ball.commentary`, and emits `{ type: "commentary", seq, commentary }`.
+- **Ask the Match (`POST /ask`)**: Express (`ask-match.service.js`) queries MongoDB to build a `facts` payload. `ask_generator.py` answers common FAQs via deterministic templates (0 LLM tokens) and uses LangChain LCEL (`ChatPromptTemplate | ChatModel | StrOutputParser`) as a fallback for broader match questions with `validate_numeric_claims()` guardrails. Unsupported questions return a clear refusal.
+
+---
+
+## 7. Client Resilience, PWA & Bonus Features
+
+- **Offline PWA Scorecard**: `frontend/public/sw.js` caches static assets and `/api/matches*` responses (network-first with cache fallback), while `useMatchSocket.js` persists the latest match scorecard and ball feed in `localStorage`.
+- **Wicket Push Notifications**: Opt-in **Wicket Alerts** toggle in `Scoreboard.js` dispatches notifications via the Service Worker on live `isWicket` events.
+- **Voice "Ask the Match" & Voice Chat**: Browser Web Speech API (`SpeechRecognition` + `speechSynthesis`) in `AskMatchPanel.js` and `ChatPanel.js` (spoken chat still passes through server-side moderation and rate limiting).
+- **HTTPS WebSocket Upgrade**: `frontend/src/services/api.js` automatically upgrades `ws://` to `wss://` on HTTPS deployments (e.g. Vercel -> Render) to prevent Mixed Content blocks.
