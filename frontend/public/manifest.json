@@ -9,7 +9,7 @@
   "icons": [
     {
       "src": "/images/krikBuzzIcon.png",
-      "sizes": "150x150",
+      "sizes": "100x100",
       "type": "image/png",
       "purpose": "any maskable"
     }
