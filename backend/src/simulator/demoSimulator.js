@@ -150,9 +150,10 @@ class DemoSimulator {
         (result?.score?.legalBalls ?? 0) > 0 &&
         result.score.legalBalls % 6 === 0;
 
-      const nextDelay = completedOver
-        ? env.simulatorOverPauseMs
-        : env.simulatorIntervalMs;
+      const nextDelay =
+        completedOver && env.simulatorOverPauseMs > 0
+          ? env.simulatorOverPauseMs
+          : env.simulatorIntervalMs;
       this.scheduleNext(nextDelay);
     }, delayMs);
   }

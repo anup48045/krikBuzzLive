@@ -15,7 +15,9 @@ async function startServer() {
   server.listen(env.port, () => {
     console.log(`Krikbuzz Live backend listening on http://localhost:${env.port}`);
     demoSimulator.start();
-    console.log(`Demo simulator running every ${env.simulatorIntervalMs}ms`);
+    console.log(
+      `Demo simulator running every ${env.simulatorIntervalMs}ms (overPause=${env.simulatorOverPauseMs}ms)`
+    );
   });
 
   return server;
