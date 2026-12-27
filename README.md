@@ -41,11 +41,8 @@ JWT_EXPIRES_IN=7d
 FRONTEND_URL=http://localhost:3000
 AI_SERVICE_URL=http://localhost:8000
 REDIS_URL=redis://localhost:6379 # Optional
-SIMULATOR_INTERVAL_MS=10000
-SIMULATOR_OVER_PAUSE_MS=30000
-ADMIN_EMAIL=admin@krikbuzz.local
-ADMIN_PASSWORD=AdminPassword123!
-ADMIN_NAME=Match Admin
+SIMULATOR_INTERVAL_MS=3000
+SIMULATOR_OVER_PAUSE_MS=5000
 ```
 
 ### 2. AI Module (`ai-module/.env.example`)
